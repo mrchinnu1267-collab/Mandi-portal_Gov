@@ -10,7 +10,7 @@ import {
   ErrorBanner,
   LoadingCard,
 } from "@/components/StatusStates";
-import { MandiImage } from "@/components/MandiImage";
+import { MandiContactLookup, MandiImage } from "@/components/MandiImage";
 import { formatINR } from "@/i18n/translations";
 import {
   apiFetch,
@@ -423,7 +423,14 @@ function PricesSearchContent() {
                             stateName={row.state_name}
                             compact
                           />
-                          <span>{row.mandi_name}</span>
+                          <div>
+                            <div>{row.mandi_name}</div>
+                            <MandiContactLookup
+                              mandiName={row.mandi_name}
+                              districtName={row.district_name}
+                              stateName={row.state_name}
+                            />
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-[#5A665A]">
@@ -510,7 +517,11 @@ function PricesSearchContent() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-xs text-[#5A665A]">
-                  <span>{row.source_name}</span>
+                  <MandiContactLookup
+                    mandiName={row.mandi_name}
+                    districtName={row.district_name}
+                    stateName={row.state_name}
+                  />
                   <Link
                     href={`/trends?commodity_id=${row.commodity_id}&mandi_id=${row.mandi_id}`}
                     className="text-[#168447] font-medium inline-flex items-center gap-1"

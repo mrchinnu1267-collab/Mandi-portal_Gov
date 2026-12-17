@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ExternalLink, GitCompare, Navigation } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
-import { MandiImage } from "@/components/MandiImage";
+import { MandiContactLookup, MandiImage } from "@/components/MandiImage";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -206,6 +206,13 @@ export default function ComparePage() {
                               <div className="text-xs text-[#5A665A]">
                                 {row.district_name}, {row.state_name}
                                 {row.variety ? ` • ${row.variety}` : ""}
+                              </div>
+                              <div className="mt-0.5">
+                                <MandiContactLookup
+                                  mandiName={row.mandi_name}
+                                  districtName={row.district_name}
+                                  stateName={row.state_name}
+                                />
                               </div>
                             </div>
                           </div>

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { ExternalLink, MapPin, Navigation } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
-import { MandiImage } from "@/components/MandiImage";
+import { MandiContactLookup, MandiImage } from "@/components/MandiImage";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -226,17 +226,24 @@ export default function NearbyMandisPage() {
                 <div className="text-xs text-[#5A665A]">No recent daily prices reported.</div>
               )}
 
-              {m.external_directions_url && (
-                <a
-                  href={m.external_directions_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#168447] hover:underline"
-                >
-                  <span>Open Directions in Google Maps</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <MandiContactLookup
+                  mandiName={m.name}
+                  districtName={m.district_name}
+                  stateName={m.state_name}
+                />
+                {m.external_directions_url && (
+                  <a
+                    href={m.external_directions_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#168447] hover:underline"
+                  >
+                    <span>Open Directions in Google Maps</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
             </div>
           ))}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ImageIcon, MapPin, Satellite } from "lucide-react";
+import { ExternalLink, ImageIcon, MapPin, Phone, Satellite } from "lucide-react";
 
 interface MandiImageProps {
   mandiName: string;
@@ -17,7 +17,17 @@ interface ResolvedImage {
   sourceLabel: string;
 }
 
-const memoryCache = new Map<string, ResolvedImage | null>();
+// Per-mandi cache and global used-URL registry so no two mandis share the same photo.
+const mandiImageCache = new Map<string, ResolvedImage | null>();
+const usedImageUrls = new Set<string>();
+
+function hashString(input: string): number {
+  let hash = 0;
+  for (let i = 0; i < input.length; i++) {
+    hash = (hash * 31 + input.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
 
 function toTileXY(lat: number, lon: number, zoom: number): { x: number; y: number } {
   const n = Math.pow(2, zoom);
@@ -29,14 +39,14 @@ function toTileXY(lat: number, lon: number, zoom: number): { x: number; y: numbe
   return { x, y };
 }
 
-async function searchWikimediaImage(query: string): Promise<string | null> {
+async function searchUniqueWikimediaImage(query: string, seed: number): Promise<string | null> {
   try {
     const params = new URLSearchParams({
       action: "query",
       generator: "search",
       gsrnamespace: "6",
       gsrsearch: query,
-      gsrlimit: "3",
+      gsrlimit: "20",
       prop: "imageinfo",
       iiprop: "url|mime",
       iiurlwidth: "480",
@@ -51,14 +61,21 @@ async function searchWikimediaImage(query: string): Promise<string | null> {
     const values = Object.values(pages) as Array<{
       imageinfo?: Array<{ thumburl?: string; url?: string; mime?: string }>;
     }>;
+    const candidates: string[] = [];
     for (const page of values) {
       const info = page.imageinfo?.[0];
       if (!info) continue;
       if (info.mime && !info.mime.startsWith("image/")) continue;
       if (info.mime === "image/svg+xml") continue;
-      return info.thumburl || info.url || null;
+      const url = info.thumburl || info.url;
+      if (url && !usedImageUrls.has(url)) {
+        candidates.push(url);
+      }
     }
-    return null;
+    if (candidates.length === 0) return null;
+    const chosen = candidates[seed % candidates.length];
+    usedImageUrls.add(chosen);
+    return chosen;
   } catch {
     return null;
   }
@@ -85,7 +102,13 @@ export function MandiImage({
     let active = true;
     setImgFailed(false);
 
-    if (hasCoords && latitude !== null && latitude !== undefined && longitude !== null && longitude !== undefined) {
+    if (
+      hasCoords &&
+      latitude !== null &&
+      latitude !== undefined &&
+      longitude !== null &&
+      longitude !== undefined
+    ) {
       const z = 16;
       const { x, y } = toTileXY(latitude, longitude, z);
       setResolved({
@@ -96,29 +119,33 @@ export function MandiImage({
     }
 
     const cacheKey = `${mandiName}|${districtName || ""}|${stateName || ""}`;
-    if (memoryCache.has(cacheKey)) {
-      setResolved(memoryCache.get(cacheKey) || null);
+    if (mandiImageCache.has(cacheKey)) {
+      setResolved(mandiImageCache.get(cacheKey) || null);
       return;
     }
 
+    const seed = hashString(cacheKey);
     const cleanMandi = mandiName.replace(/\b(APMC|Mandi|Market|Yard|Krishi Upaj)\b/gi, "").trim();
     const queries = [
-      cleanMandi ? `${cleanMandi} ${districtName || ""} market India`.trim() : "",
-      districtName ? `${districtName} agricultural market India` : "",
-      stateName ? `${stateName} vegetable market India` : "",
+      cleanMandi ? `${cleanMandi} ${districtName || ""} India`.trim() : "",
+      cleanMandi ? `${cleanMandi} market India` : "",
+      districtName ? `${districtName} agriculture market India` : "",
+      districtName ? `${districtName} India` : "",
+      stateName ? `${stateName} agriculture market India` : "",
+      stateName ? `${stateName} crops harvest India` : "",
     ].filter(Boolean);
 
     (async () => {
-      for (const q of queries) {
-        const url = await searchWikimediaImage(q);
+      for (let i = 0; i < queries.length; i++) {
+        const url = await searchUniqueWikimediaImage(queries[i], seed + i);
         if (url) {
           const item: ResolvedImage = { url, sourceLabel: "Wikimedia Commons" };
-          memoryCache.set(cacheKey, item);
+          mandiImageCache.set(cacheKey, item);
           if (active) setResolved(item);
           return;
         }
       }
-      memoryCache.set(cacheKey, null);
+      mandiImageCache.set(cacheKey, null);
       if (active) setResolved(null);
     })();
 
@@ -173,5 +200,89 @@ export function MandiImage({
         </div>
       )}
     </div>
+  );
+}
+
+export function MandiContactLookup({
+  mandiName,
+  districtName,
+  stateName,
+}: {
+  mandiName: string;
+  districtName?: string | null;
+  stateName?: string | null;
+}) {
+  const [phone, setPhone] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const googleSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${mandiName} ${districtName || ""} ${stateName || ""} APMC phone`
+  )}`;
+
+  const lookupPublicPhone = async () => {
+    setLoading(true);
+    try {
+      const q = `${mandiName}, ${districtName || ""}, ${stateName || ""}, India`;
+      const url = `https://nominatim.openstreetmap.org/search?format=json&extratags=1&limit=3&q=${encodeURIComponent(
+        q
+      )}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const items = (await res.json()) as Array<{
+          extratags?: Record<string, string>;
+        }>;
+        const found = items
+          .map((it) => it.extratags?.phone || it.extratags?.["contact:phone"] || it.extratags?.["contact:mobile"])
+          .find(Boolean);
+        setPhone(found || null);
+      }
+    } catch {
+      setPhone(null);
+    } finally {
+      setChecked(true);
+      setLoading(false);
+    }
+  };
+
+  if (phone) {
+    return (
+      <a
+        href={`tel:${phone}`}
+        className="inline-flex items-center gap-1 text-xs font-medium text-[#105C35] hover:underline"
+      >
+        <Phone className="w-3 h-3" />
+        <span>{phone}</span>
+      </a>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      {!checked ? (
+        <button
+          type="button"
+          onClick={lookupPublicPhone}
+          disabled={loading}
+          className="inline-flex items-center gap-1 text-xs text-[#168447] hover:underline disabled:opacity-50"
+          title="Check OpenStreetMap public listing for phone number"
+        >
+          <Phone className="w-3 h-3" />
+          <span>{loading ? "Checking..." : "Find Phone"}</span>
+        </button>
+      ) : (
+        <a
+          href={googleSearchUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-xs text-[#168447] hover:underline"
+          title="Open Google Maps public listing for APMC contact & phone"
+        >
+          <Phone className="w-3 h-3" />
+          <span>Public Directory</span>
+          <ExternalLink className="w-3 h-3" />
+        </a>
+      )}
+    </span>
   );
 }
