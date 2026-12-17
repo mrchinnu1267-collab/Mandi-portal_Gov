@@ -128,7 +128,7 @@ export default function MyCropsPage() {
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DCE5DC] bg-white hover:bg-[#EAF6EE] text-sm font-medium text-[#105C35]"
         >
           <User className="w-4 h-4" />
-          <span>Edit Farmer Profile</span>
+          <span>{t("editProfileBtn")}</span>
         </Link>
       </div>
 
@@ -142,14 +142,14 @@ export default function MyCropsPage() {
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-[#202820] flex items-center gap-2">
                 <Heart className="w-4 h-4 text-[#168447]" />
-                <span>Selected Crops ({favCommodities.length})</span>
+                <span>{t("selectedCropsTitle")} ({favCommodities.length})</span>
               </h2>
               <Link href="/prices" className="text-xs text-[#168447] hover:underline">
-                + Add from Prices
+                {t("addFromPrices")}
               </Link>
             </div>
             {favCommodities.length === 0 ? (
-              <EmptyState title="No favorite crops yet" />
+              <EmptyState title={t("noFavCrops")} />
             ) : (
               <div className="space-y-2">
                 {favCommodities.map((fav) => (
@@ -181,14 +181,14 @@ export default function MyCropsPage() {
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-[#202820] flex items-center gap-2">
                 <Heart className="w-4 h-4 text-[#E9A23B]" />
-                <span>Favorite Mandis ({favMandis.length})</span>
+                <span>{t("favoriteMandisTitle")} ({favMandis.length})</span>
               </h2>
               <Link href="/prices" className="text-xs text-[#168447] hover:underline">
-                + Add from Prices
+                {t("addFromPrices")}
               </Link>
             </div>
             {favMandis.length === 0 ? (
-              <EmptyState title="No favorite mandis yet" />
+              <EmptyState title={t("noFavMandis")} />
             ) : (
               <div className="space-y-2">
                 {favMandis.map((fav) => (
@@ -220,14 +220,14 @@ export default function MyCropsPage() {
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-[#202820] flex items-center gap-2">
                 <GitCompare className="w-4 h-4 text-[#168447]" />
-                <span>Saved Comparisons ({comparisons.length})</span>
+                <span>{t("savedComparisonsTitle")} ({comparisons.length})</span>
               </h2>
               <Link href="/compare" className="text-xs text-[#168447] hover:underline">
-                Compare Mandis →
+                {t("compareAction")} →
               </Link>
             </div>
             {comparisons.length === 0 ? (
-              <EmptyState title="No saved comparisons yet" />
+              <EmptyState title={t("noSavedComp")} />
             ) : (
               <div className="space-y-2">
                 {comparisons.map((c) => (
@@ -259,14 +259,14 @@ export default function MyCropsPage() {
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-[#202820] flex items-center gap-2">
                 <Calculator className="w-4 h-4 text-[#E9A23B]" />
-                <span>Recent Selling Estimates ({estimates.length})</span>
+                <span>{t("recentEstimatesTitle")} ({estimates.length})</span>
               </h2>
               <Link href="/calculator" className="text-xs text-[#168447] hover:underline">
-                New Estimate →
+                {t("calcAction")} →
               </Link>
             </div>
             {estimates.length === 0 ? (
-              <EmptyState title="No estimates saved yet" />
+              <EmptyState title={t("noSavedEst")} />
             ) : (
               <div className="space-y-2">
                 {estimates.map((e) => (

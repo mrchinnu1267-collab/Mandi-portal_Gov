@@ -2,18 +2,21 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { ExternalLink, MapPin, Navigation } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ExternalLink, MapPin, Navigation, X } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
 import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
 import { SearchableSelect } from "@/components/SearchableSelect";
+import type { MapMandiItem } from "@/components/MandiMap";
+import { getCommoditySearchAlias, getStateSearchAlias } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import type { CommodityItem, DistrictItem, MandiItem, StateItem } from "@/types/api";
+import type { CommodityItem, DistrictItem, StateItem } from "@/types/api";
 
 const MandiMap = dynamic(
   () => import("@/components/MandiMap").then((mod) => mod.MandiMap),
-  { ssr: false, loading: () => <LoadingCard label="Loading interactive map..." /> }
+  { ssr: false, loading: () => <LoadingCard label="Loading map..." /> }
 );
 
 const MANDI_TYPES = [
@@ -23,8 +26,6 @@ const MANDI_TYPES = [
   "Krishi Upaj Mandi",
   "Wholesale / Local Market",
 ];
-
-type MapMandi = MandiItem & { mandi_type?: string };
 
 export default function NearbyMandisPage() {
   const { language, t } = useAuth();
@@ -43,7 +44,8 @@ export default function NearbyMandisPage() {
   const [mandiSearch, setMandiSearch] = useState<string>("");
   const [commodityId, setCommodityId] = useState<string>("");
 
-  const [mandis, setMandis] = useState<MapMandi[]>([]);
+  const [mandis, setMandis] = useState<MapMandiItem[]>([]);
+  const [selectedMandi, setSelectedMandi] = useState<MapMandiItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,22 +83,22 @@ export default function NearbyMandisPage() {
           latitude: String(lat),
           longitude: String(lon),
           radius_km: String(radiusKm),
-          limit: "100",
+          limit: "150",
         });
         if (commodityId) params.set("commodity_id", commodityId);
-        const res = await apiFetch<{ items: MapMandi[] }>(
+        const res = await apiFetch<{ items: MapMandiItem[] }>(
           `/api/v1/mandis/nearby?${params.toString()}`,
           { cacheable: true }
         );
         setMandis(res.items);
       } else {
-        const params = new URLSearchParams({ limit: "300" });
+        const params = new URLSearchParams({ limit: "400" });
         if (stateId) params.set("state_id", stateId);
         if (districtId) params.set("district_id", districtId);
         if (mandiType) params.set("mandi_type", mandiType);
         if (mandiSearch.trim()) params.set("search", mandiSearch.trim());
         if (commodityId) params.set("commodity_id", commodityId);
-        const res = await apiFetch<{ items: MapMandi[] }>(
+        const res = await apiFetch<{ items: MapMandiItem[] }>(
           `/api/v1/mandis/map?${params.toString()}`,
           { cacheable: true }
         );
@@ -140,9 +142,7 @@ export default function NearbyMandisPage() {
             <MapPin className="w-6 h-6 text-[#168447]" />
             <span>{t("navNearby")}</span>
           </h1>
-          <p className="text-sm text-[#5A665A]">
-            Locate all types of mandis (APMC, Rythu Bazar, Uzhavar Sandhai, Krishi Upaj Mandi, Wholesale) across India.
-          </p>
+          <p className="text-sm text-[#5A665A]">{t("welcomeSubtitle")}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -180,7 +180,11 @@ export default function NearbyMandisPage() {
                 {t("stateLabel")}
               </label>
               <SearchableSelect
-                options={states.map((s) => ({ value: String(s.id), label: s.name }))}
+                options={states.map((s) => ({
+                  value: String(s.id),
+                  label: s.name,
+                  sublabel: getStateSearchAlias(s.name),
+                }))}
                 value={stateId}
                 onChange={(val) => {
                   setStateId(val);
@@ -258,7 +262,11 @@ export default function NearbyMandisPage() {
             {t("commodityLabel")}
           </label>
           <SearchableSelect
-            options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
+            options={commodities.map((c) => ({
+              value: String(c.id),
+              label: c.name,
+              sublabel: getCommoditySearchAlias(c.name),
+            }))}
             value={commodityId}
             onChange={(val) => setCommodityId(val)}
             allLabel={t("allCommodities")}
@@ -269,11 +277,75 @@ export default function NearbyMandisPage() {
 
       {error && <ErrorBanner message={error} onRetry={fetchMandis} />}
 
-      <MandiMap center={[lat, lon]} mandis={mandis} zoom={stateId || mode === "nearby" ? 8 : 5} />
+      <MandiMap
+        center={[lat, lon]}
+        mandis={mandis}
+        zoom={stateId || mode === "nearby" ? 8 : 5}
+        onSelectMandi={(m) => setSelectedMandi(m)}
+      />
+
+      {/* Selected Market Information Panel */}
+      {selectedMandi && (
+        <div className="bg-white border-2 border-[#168447] rounded-xl p-5 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold text-[#168447] uppercase">
+                {t("selectedMarketLabel")} • {selectedMandi.mandi_type || "APMC"}
+              </div>
+              <h2 className="text-lg font-bold text-[#202820]">{selectedMandi.name}</h2>
+              <p className="text-xs text-[#5A665A]">
+                {selectedMandi.district_name}, {selectedMandi.state_name}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/prices?mandi_id=${selectedMandi.id}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#168447] text-white text-xs font-medium hover:bg-[#105C35]"
+              >
+                <span>{t("openMarketPricesBtn")}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedMandi(null)}
+                className="p-1.5 rounded-lg border border-[#DCE5DC] text-[#5A665A]"
+                aria-label="Close market panel"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+          {selectedMandi.latest_prices && selectedMandi.latest_prices.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {selectedMandi.latest_prices.map((p) => (
+                <div
+                  key={`${selectedMandi.id}-${p.commodity_id}`}
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#F7F9F7] border border-[#DCE5DC] text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CommodityImage commodityName={p.commodity_name} />
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate">{p.commodity_name}</div>
+                      <div className="text-[11px] text-[#5A665A]">{p.market_date}</div>
+                    </div>
+                  </div>
+                  <span className="font-bold text-[#105C35] shrink-0">
+                    {formatINR(p.modal_price, language)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-[#5A665A]">{t("noData")}</p>
+          )}
+        </div>
+      )}
 
       {/* Map Legend */}
       <div className="flex flex-wrap items-center gap-3 text-xs text-[#5A665A] bg-white border border-[#DCE5DC] rounded-xl px-4 py-2.5">
-        <span className="font-semibold text-[#202820]">Showing {mandis.length} mandis:</span>
+        <span className="font-semibold text-[#202820]">
+          {t("mandisShownLabel")}: {mandis.length}
+        </span>
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-[#168447]" /> APMC</span>
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-[#0284C7]" /> Rythu Bazar</span>
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-[#9333EA]" /> Uzhavar Sandhai</span>
@@ -298,6 +370,7 @@ export default function NearbyMandisPage() {
                   <div className="text-xs text-[#5A665A]">
                     {m.mandi_type ? `${m.mandi_type} • ` : ""}
                     {m.district_name}, {m.state_name}
+                    {m.latitude === null ? ` • ${t("mapLocationUnavailable")}` : ""}
                   </div>
                 </div>
                 {m.distance_km !== undefined && (
@@ -335,20 +408,29 @@ export default function NearbyMandisPage() {
                   ))}
                 </div>
               ) : (
-                <div className="text-xs text-[#5A665A]">{t("noData")}</div>
+                <div className="text-xs text-[#5A665A]">{t("noDataShort")}</div>
               )}
 
-              {m.external_directions_url && (
-                <a
-                  href={m.external_directions_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#168447] hover:underline"
+              <div className="flex items-center justify-between gap-2">
+                <Link
+                  href={`/prices?mandi_id=${m.id}`}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#168447] hover:underline"
                 >
-                  <span>{t("directionsLabel")}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
+                  <span>{t("openMarketPricesBtn")}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                {m.external_directions_url && (
+                  <a
+                    href={m.external_directions_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#5A665A] hover:underline"
+                  >
+                    <span>{t("directionsLabel")}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
             </div>
           ))}
         </div>

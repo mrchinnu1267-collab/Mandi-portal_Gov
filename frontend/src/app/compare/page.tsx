@@ -5,6 +5,7 @@ import { ExternalLink, GitCompare, Navigation } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
 import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
 import { SearchableSelect } from "@/components/SearchableSelect";
+import { getCommoditySearchAlias, getStateSearchAlias } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -90,7 +91,11 @@ export default function ComparePage() {
             {t("commodityLabel")}
           </label>
           <SearchableSelect
-            options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
+            options={commodities.map((c) => ({
+              value: String(c.id),
+              label: c.name,
+              sublabel: getCommoditySearchAlias(c.name),
+            }))}
             value={commodityId}
             onChange={(val) => setCommodityId(val)}
             allowAll={false}
@@ -103,7 +108,11 @@ export default function ComparePage() {
             {t("stateLabel")}
           </label>
           <SearchableSelect
-            options={states.map((s) => ({ value: String(s.id), label: s.name }))}
+            options={states.map((s) => ({
+              value: String(s.id),
+              label: s.name,
+              sublabel: getStateSearchAlias(s.name),
+            }))}
             value={stateId}
             onChange={(val) => setStateId(val)}
             allLabel={t("allStates")}

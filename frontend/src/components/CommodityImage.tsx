@@ -1,79 +1,65 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Volume2 } from "lucide-react";
 import type { LanguageCode } from "@/types/api";
 import { getLocaleForLang } from "@/i18n/translations";
 
 interface CommodityImageProps {
   commodityName: string;
+  imagePath?: string | null;
+  altText?: string | null;
   size?: "sm" | "md";
 }
 
-interface ProductTheme {
-  bg: string;
-  accent: string;
-  emoji: string;
-}
-
-function getProductTheme(name: string): ProductTheme {
+export function resolveCommodityImagePath(name: string, explicitPath?: string | null): string {
+  if (explicitPath && explicitPath.startsWith("/")) return explicitPath;
   const n = name.toLowerCase();
-  if (n.includes("chili") || n.includes("chilli"))
-    return { bg: "bg-red-50 border-red-200", accent: "text-red-700", emoji: "🌶️" };
-  if (n.includes("tomato"))
-    return { bg: "bg-red-50 border-red-200", accent: "text-red-600", emoji: "🍅" };
-  if (n.includes("onion"))
-    return { bg: "bg-purple-50 border-purple-200", accent: "text-purple-700", emoji: "🧅" };
-  if (n.includes("potato"))
-    return { bg: "bg-amber-50 border-amber-200", accent: "text-amber-800", emoji: "🥔" };
-  if (n.includes("garlic"))
-    return { bg: "bg-stone-50 border-stone-200", accent: "text-stone-700", emoji: "🧄" };
-  if (n.includes("carrot"))
-    return { bg: "bg-orange-50 border-orange-200", accent: "text-orange-700", emoji: "🥕" };
-  if (n.includes("corn") || n.includes("maize"))
-    return { bg: "bg-yellow-50 border-yellow-200", accent: "text-yellow-700", emoji: "🌽" };
-  if (n.includes("paddy") || n.includes("rice") || n.includes("wheat") || n.includes("jowar") || n.includes("bajra") || n.includes("millet") || n.includes("ragi"))
-    return { bg: "bg-amber-50 border-amber-200", accent: "text-amber-800", emoji: "🌾" };
-  if (n.includes("banana"))
-    return { bg: "bg-yellow-50 border-yellow-200", accent: "text-yellow-700", emoji: "🍌" };
-  if (n.includes("mango"))
-    return { bg: "bg-orange-50 border-orange-200", accent: "text-orange-700", emoji: "🥭" };
-  if (n.includes("apple"))
-    return { bg: "bg-red-50 border-red-200", accent: "text-red-700", emoji: "🍎" };
-  if (n.includes("grape"))
-    return { bg: "bg-purple-50 border-purple-200", accent: "text-purple-700", emoji: "🍇" };
-  if (n.includes("lemon") || n.includes("lime") || n.includes("orange") || n.includes("mousambi"))
-    return { bg: "bg-lime-50 border-lime-200", accent: "text-lime-700", emoji: "🍋" };
-  if (n.includes("coconut") || n.includes("copra"))
-    return { bg: "bg-emerald-50 border-emerald-200", accent: "text-emerald-800", emoji: "🥥" };
-  if (n.includes("groundnut") || n.includes("peanut") || n.includes("cashew") || n.includes("almond"))
-    return { bg: "bg-amber-50 border-amber-200", accent: "text-amber-900", emoji: "🥜" };
-  if (n.includes("brinjal") || n.includes("eggplant"))
-    return { bg: "bg-purple-50 border-purple-200", accent: "text-purple-800", emoji: "🍆" };
-  if (n.includes("cabbage") || n.includes("cauliflower") || n.includes("spinach") || n.includes("leaf") || n.includes("bhindi") || n.includes("gourd") || n.includes("beans") || n.includes("peas") || n.includes("cucumber"))
-    return { bg: "bg-[#EAF6EE] border-[#CBE4D3]", accent: "text-[#105C35]", emoji: "🥬" };
-  if (n.includes("cotton"))
-    return { bg: "bg-slate-50 border-slate-200", accent: "text-slate-700", emoji: "☁️" };
-  if (n.includes("turmeric") || n.includes("ginger") || n.includes("coriander") || n.includes("cumin") || n.includes("cardamom") || n.includes("pepper"))
-    return { bg: "bg-orange-50 border-orange-200", accent: "text-orange-800", emoji: "🫚" };
+  if (n.includes("chili") || n.includes("chilli")) return "/commodities/chilli.svg";
+  if (n.includes("tomato")) return "/commodities/tomato.svg";
+  if (n.includes("onion")) return "/commodities/onion.svg";
+  if (n.includes("potato")) return "/commodities/potato.svg";
+  if (n.includes("paddy") || n.includes("rice")) return "/commodities/rice.svg";
+  if (n.includes("wheat")) return "/commodities/wheat.svg";
+  if (n.includes("maize") || n.includes("corn")) return "/commodities/maize.svg";
+  if (n.includes("cotton")) return "/commodities/cotton.svg";
+  if (n.includes("groundnut") || n.includes("peanut") || n.includes("cashew"))
+    return "/commodities/groundnut.svg";
+  if (n.includes("turmeric") || n.includes("ginger") || n.includes("garlic") || n.includes("coriander") || n.includes("cumin") || n.includes("cardamom") || n.includes("pepper"))
+    return "/commodities/turmeric.svg";
+  if (n.includes("gram") || n.includes("dal") || n.includes("arhar") || n.includes("tur") || n.includes("moong") || n.includes("urd") || n.includes("lentil") || n.includes("peas") || n.includes("beans"))
+    return "/commodities/pulses.svg";
+  if (n.includes("soyabean") || n.includes("mustard") || n.includes("sunflower") || n.includes("sesamum") || n.includes("castor"))
+    return "/commodities/oilseeds.svg";
+  if (n.includes("banana") || n.includes("mango") || n.includes("apple") || n.includes("grape") || n.includes("orange") || n.includes("lemon") || n.includes("coconut") || n.includes("papaya") || n.includes("guava") || n.includes("pomegranate"))
+    return "/commodities/fruits.svg";
+  if (n.includes("brinjal") || n.includes("cabbage") || n.includes("cauliflower") || n.includes("bhindi") || n.includes("gourd") || n.includes("carrot") || n.includes("pumpkin") || n.includes("spinach") || n.includes("cucumber"))
+    return "/commodities/vegetables.svg";
   if (n.includes("flower") || n.includes("jasmine") || n.includes("rose") || n.includes("marigold"))
-    return { bg: "bg-pink-50 border-pink-200", accent: "text-pink-700", emoji: "🌼" };
-  return { bg: "bg-[#EAF6EE] border-[#CBE4D3]", accent: "text-[#105C35]", emoji: "🌱" };
+    return "/commodities/flowers.svg";
+  return "/commodities/default.svg";
 }
 
-export function CommodityImage({ commodityName, size = "sm" }: CommodityImageProps) {
-  const theme = getProductTheme(commodityName);
-  const dim = size === "md" ? "w-12 h-12 text-2xl" : "w-9 h-9 text-lg";
+export function CommodityImage({
+  commodityName,
+  imagePath,
+  altText,
+  size = "sm",
+}: CommodityImageProps) {
+  const [src, setSrc] = useState(() => resolveCommodityImagePath(commodityName, imagePath));
+  const dim = size === "md" ? "w-12 h-12" : "w-9 h-9";
+
   return (
-    <div
-      className={`${dim} rounded-xl border ${theme.bg} ${theme.accent} shrink-0 flex items-center justify-center select-none`}
-      aria-hidden="true"
-      title={commodityName}
-    >
-      <span role="img" aria-label={commodityName}>
-        {theme.emoji}
-      </span>
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={altText || `${commodityName} produce`}
+      loading="lazy"
+      onError={() => {
+        if (src !== "/commodities/default.svg") setSrc("/commodities/default.svg");
+      }}
+      className={`${dim} rounded-xl border border-[#DCE5DC] object-cover shrink-0 bg-[#EAF6EE]`}
+    />
   );
 }
 
@@ -95,13 +81,19 @@ export function SpeakPriceButton({
       modalPrice !== null
         ? language === "te"
           ? `${Math.round(modalPrice)} రూపాయలు క్వింటాల్`
+          : language === "hi"
+          ? `${Math.round(modalPrice)} रुपये प्रति क्विंटल`
           : `${Math.round(modalPrice)} rupees per quintal`
         : language === "te"
         ? "ధర అందుబాటులో లేదు"
+        : language === "hi"
+        ? "भाव उपलब्ध नहीं है"
         : "price not available";
     const text =
       language === "te"
         ? `${commodityName}, ${mandiName}. మోడల్ ధర ${priceText}.`
+        : language === "hi"
+        ? `${commodityName}, ${mandiName}। मॉडल भाव ${priceText}।`
         : `${commodityName} at ${mandiName}. Modal price ${priceText}.`;
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = getLocaleForLang(language);
@@ -114,7 +106,7 @@ export function SpeakPriceButton({
       type="button"
       onClick={handleSpeak}
       className="p-2 rounded-lg border border-[#DCE5DC] bg-[#F7F9F7] hover:bg-[#EAF6EE] text-[#105C35]"
-      title={language === "te" ? "వినండి" : "Listen"}
+      title={language === "te" ? "వినండి" : language === "hi" ? "सुनें" : "Listen"}
       aria-label={`Listen to price for ${commodityName}`}
     >
       <Volume2 className="w-4 h-4" />

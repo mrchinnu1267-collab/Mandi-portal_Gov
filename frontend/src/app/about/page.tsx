@@ -43,7 +43,7 @@ export default function AboutPage() {
         <div className="bg-white border border-[#DCE5DC] rounded-xl p-5 space-y-2">
           <h2 className="font-bold text-[#202820] flex items-center gap-2">
             <FileCheck className="w-5 h-5 text-[#168447]" />
-            <span>Data Integrity Rules</span>
+            <span>{t("aboutIntegrityTitle")}</span>
           </h2>
           <ul className="text-xs text-[#5A665A] space-y-1.5 list-disc pl-4">
             <li>Daily reported prices are never presented as live auction quotes.</li>
@@ -57,7 +57,7 @@ export default function AboutPage() {
         <div className="bg-white border border-[#DCE5DC] rounded-xl p-5 space-y-2">
           <h2 className="font-bold text-[#202820] flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-[#168447]" />
-            <span>Disclaimer &amp; Privacy</span>
+            <span>{t("aboutPrivacyTitle")}</span>
           </h2>
           <p className="text-xs text-[#5A665A] leading-relaxed">
             MandiMitra is not an official Government of India or State Agricultural Marketing Board
@@ -73,7 +73,7 @@ export default function AboutPage() {
         <section className="bg-white border border-[#DCE5DC] rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-[#DCE5DC] flex items-center gap-2">
             <Database className="w-5 h-5 text-[#168447]" />
-            <h2 className="font-bold text-[#202820]">Registered Data Sources</h2>
+            <h2 className="font-bold text-[#202820]">{t("aboutSourcesTitle")}</h2>
           </div>
           <div className="divide-y divide-[#F0F4F0]">
             {overview.data_sources.map((src) => (
@@ -88,11 +88,11 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="text-xs text-[#5A665A]">
-                  Last import:{" "}
+                  {t("lastImportLabel")}:{" "}
                   <strong>
                     {src.last_success_at
                       ? new Date(src.last_success_at).toLocaleString("en-IN")
-                      : "Not yet imported"}
+                      : t("notYetImportedLabel")}
                   </strong>
                 </div>
               </div>

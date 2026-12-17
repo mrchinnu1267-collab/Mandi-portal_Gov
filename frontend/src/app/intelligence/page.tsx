@@ -157,7 +157,7 @@ export default function MarketIntelligencePage() {
           <section className="bg-white border border-[#DCE5DC] rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-[#DCE5DC] flex items-center justify-between">
               <h2 className="font-bold text-[#202820]">
-                Markets with Highest Reported Modal Prices ({data.latest_market_date || "—"})
+                {t("highestModalMarkets")} ({data.latest_market_date || "—"})
               </h2>
             </div>
             {data.highest_modal_markets.length === 0 ? (
@@ -213,7 +213,7 @@ export default function MarketIntelligencePage() {
             <section className="bg-white border border-[#DCE5DC] rounded-xl p-5 space-y-3">
               <h2 className="font-bold text-[#105C35] flex items-center gap-2">
                 <ArrowUpRight className="w-5 h-5" />
-                <span>Recent Price Increases</span>
+                <span>{t("recentIncreases")}</span>
               </h2>
               {data.top_gainers.length === 0 ? (
                 <p className="text-xs text-[#5A665A]">
@@ -247,7 +247,7 @@ export default function MarketIntelligencePage() {
             <section className="bg-white border border-[#DCE5DC] rounded-xl p-5 space-y-3">
               <h2 className="font-bold text-amber-800 flex items-center gap-2">
                 <ArrowDownRight className="w-5 h-5" />
-                <span>Recent Price Decreases</span>
+                <span>{t("recentDecreases")}</span>
               </h2>
               {data.top_losers.length === 0 ? (
                 <p className="text-xs text-[#5A665A]">
@@ -284,18 +284,18 @@ export default function MarketIntelligencePage() {
             <section className="bg-white border border-[#DCE5DC] rounded-xl overflow-hidden">
               <div className="px-5 py-4 border-b border-[#DCE5DC] flex items-center gap-2">
                 <Activity className="w-5 h-5 text-[#168447]" />
-                <h2 className="font-bold text-[#202820]">Historical Price Variation (Volatility)</h2>
+                <h2 className="font-bold text-[#202820]">{t("historicalVolatility")}</h2>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left">
                   <thead className="bg-[#F7F9F7] text-[#5A665A] text-xs uppercase">
                     <tr>
                       <th className="px-4 py-3">{t("commodityLabel")}</th>
-                      <th className="px-4 py-3 text-right">Observations</th>
-                      <th className="px-4 py-3 text-right">Min Modal</th>
-                      <th className="px-4 py-3 text-right">Avg Modal</th>
-                      <th className="px-4 py-3 text-right">Max Modal</th>
-                      <th className="px-4 py-3 text-right">Volatility (CV %)</th>
+                      <th className="px-4 py-3 text-right">{t("observationsLabel")}</th>
+                      <th className="px-4 py-3 text-right">{t("periodLowLabel")}</th>
+                      <th className="px-4 py-3 text-right">{t("periodAvgLabel")}</th>
+                      <th className="px-4 py-3 text-right">{t("periodHighLabel")}</th>
+                      <th className="px-4 py-3 text-right">{t("volatilityCvLabel")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0F4F0]">

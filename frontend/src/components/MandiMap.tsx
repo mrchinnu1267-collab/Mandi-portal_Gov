@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { MandiItem } from "@/types/api";
 
+export type MapMandiItem = MandiItem & { mandi_type?: string };
+
 interface MandiMapProps {
   center: [number, number];
-  mandis: (MandiItem & { mandi_type?: string })[];
+  mandis: MapMandiItem[];
   zoom?: number;
+  onSelectMandi?: (mandi: MapMandiItem) => void;
 }
 
 function markerColor(mandiType?: string): string {
@@ -26,10 +29,11 @@ function markerColor(mandiType?: string): string {
   }
 }
 
-export function MandiMap({ center, mandis, zoom = 7 }: MandiMapProps) {
+export function MandiMap({ center, mandis, zoom = 6, onSelectMandi }: MandiMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const [currentZoom, setCurrentZoom] = useState<number>(zoom);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -40,6 +44,9 @@ export function MandiMap({ center, mandis, zoom = 7 }: MandiMapProps) {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 18,
     }).addTo(map);
+    map.on("zoomend", () => {
+      setCurrentZoom(map.getZoom());
+    });
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
@@ -53,55 +60,79 @@ export function MandiMap({ center, mandis, zoom = 7 }: MandiMapProps) {
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!map) return;
+    map.setView(center, zoom);
+    setCurrentZoom(zoom);
+  }, [center, zoom]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     const layer = layerRef.current;
     if (!map || !layer) return;
 
-    map.setView(center, zoom);
     layer.clearLayers();
 
-    // User reference marker
-    L.circleMarker(center, {
-      radius: 8,
-      fillColor: "#E9A23B",
-      color: "#202820",
-      weight: 2,
-      fillOpacity: 0.9,
-    })
-      .bindPopup("<strong>Selected Reference Location</strong>")
-      .addTo(layer);
+    // Cluster markers when zoomed out and there are many markets
+    const valid = mandis.filter((m) => m.latitude !== null && m.longitude !== null);
+    if (currentZoom < 9 && valid.length > 35) {
+      const cellDeg = currentZoom <= 5 ? 1.8 : currentZoom <= 7 ? 0.75 : 0.35;
+      const buckets = new Map<string, MapMandiItem[]>();
+      for (const m of valid) {
+        const key = `${Math.floor((m.latitude as number) / cellDeg)}:${Math.floor(
+          (m.longitude as number) / cellDeg
+        )}`;
+        const arr = buckets.get(key) || [];
+        arr.push(m);
+        buckets.set(key, arr);
+      }
 
-    mandis.forEach((m) => {
-      if (m.latitude === null || m.longitude === null) return;
-      const topPrice = m.latest_prices?.[0];
-      const popupHtml = `
-        <div style="min-width:180px">
-          <strong>${m.name}</strong><br/>
-          ${m.mandi_type ? `<span style="color:#105C35;font-size:11px;font-weight:600">${m.mandi_type}</span><br/>` : ""}
-          <span style="color:#5A665A;font-size:12px">${m.district_name || ""}, ${m.state_name || ""}</span><br/>
-          ${m.distance_km !== undefined ? `<div style="margin-top:4px;font-size:12px"><b>Distance:</b> ${m.distance_km} km</div>` : ""}
-          ${
-            topPrice
-              ? `<div style="margin-top:4px;font-size:12px"><b>${topPrice.commodity_name}:</b> ₹${topPrice.modal_price ?? "—"} / qtl (${topPrice.market_date})</div>`
-              : ""
-          }
-          ${
-            m.external_directions_url
-              ? `<div style="margin-top:6px"><a href="${m.external_directions_url}" target="_blank" rel="noreferrer" style="color:#168447;font-weight:600;font-size:12px">Open Directions &rarr;</a></div>`
-              : ""
-          }
-        </div>
-      `;
-      L.circleMarker([m.latitude, m.longitude], {
-        radius: 7,
+      buckets.forEach((group) => {
+        if (group.length === 1) {
+          const m = group[0];
+          const marker = L.circleMarker([m.latitude as number, m.longitude as number], {
+            radius: 7,
+            fillColor: markerColor(m.mandi_type),
+            color: "#202820",
+            weight: 1.5,
+            fillOpacity: 0.9,
+          });
+          marker.on("click", () => onSelectMandi?.(m));
+          marker.bindTooltip(`${m.name} (${m.district_name || ""})`);
+          marker.addTo(layer);
+        } else {
+          const avgLat =
+            group.reduce((acc, m) => acc + (m.latitude as number), 0) / group.length;
+          const avgLon =
+            group.reduce((acc, m) => acc + (m.longitude as number), 0) / group.length;
+          const icon = L.divIcon({
+            className: "bmc-cluster-icon",
+            html: `<div style="background:#168447;color:#fff;border:2px solid #fff;border-radius:9999px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">${group.length}</div>`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17],
+          });
+          const clusterMarker = L.marker([avgLat, avgLon], { icon });
+          clusterMarker.on("click", () => {
+            map.setView([avgLat, avgLon], Math.min(12, currentZoom + 2));
+          });
+          clusterMarker.addTo(layer);
+        }
+      });
+      return;
+    }
+
+    valid.forEach((m) => {
+      const marker = L.circleMarker([m.latitude as number, m.longitude as number], {
+        radius: 8,
         fillColor: markerColor(m.mandi_type),
         color: "#202820",
         weight: 1.5,
-        fillOpacity: 0.88,
-      })
-        .bindPopup(popupHtml)
-        .addTo(layer);
+        fillOpacity: 0.9,
+      });
+      marker.on("click", () => onSelectMandi?.(m));
+      marker.bindTooltip(`${m.name}${m.mandi_type ? ` • ${m.mandi_type}` : ""}`);
+      marker.addTo(layer);
     });
-  }, [center, mandis, zoom]);
+  }, [mandis, currentZoom, onSelectMandi]);
 
   return <div ref={containerRef} className="w-full h-[380px] rounded-xl border border-[#DCE5DC]" />;
 }

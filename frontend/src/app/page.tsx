@@ -19,6 +19,7 @@ import {
   LoadingCard,
 } from "@/components/StatusStates";
 import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
+import { getStateSearchAlias } from "@/i18n/localNames";
 import { formatINR, formatNumber } from "@/i18n/translations";
 import {
   apiFetch,
@@ -127,7 +128,7 @@ export default function FarmerDashboardPage() {
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#202820] tracking-tight">
-              {user ? `Namaste, ${user.full_name}` : t("welcomeTitle")}
+              {user ? `${t("namasteGreeting")}, ${user.full_name}` : t("welcomeTitle")}
             </h1>
             <p className="text-sm sm:text-base text-[#5A665A]">{t("welcomeSubtitle")}</p>
           </div>
@@ -358,7 +359,7 @@ export default function FarmerDashboardPage() {
           <div className="px-5 py-4 border-b border-[#DCE5DC] flex items-center justify-between">
             <h2 className="font-bold text-[#202820]">{t("todaysPrices")}</h2>
             <Link href="/prices" className="text-sm text-[#168447] font-medium hover:underline">
-              Full search →
+              {t("fullSearch")} →
             </Link>
           </div>
           <div className="overflow-x-auto">

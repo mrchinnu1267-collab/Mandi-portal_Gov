@@ -177,6 +177,9 @@ class Commodity(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
     commodity_group: Mapped[str | None] = mapped_column(String(120))
+    local_names: Mapped[dict | None] = mapped_column(JSON)
+    image_path: Mapped[str | None] = mapped_column(String(240))
+    alt_text: Mapped[str | None] = mapped_column(String(240))
     agmarknet_id: Mapped[int | None] = mapped_column(Integer, unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 

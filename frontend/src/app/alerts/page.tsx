@@ -198,7 +198,9 @@ export default function AlertsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#5A665A] mb-1">Alert Type</label>
+          <label className="block text-xs font-medium text-[#5A665A] mb-1">
+            {t("alertTypeLabel")}
+          </label>
           <select
             value={alertType}
             onChange={(e) =>
@@ -208,10 +210,10 @@ export default function AlertsPage() {
             }
             className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
           >
-            <option value="target_price">Target Price</option>
-            <option value="pct_increase">% Increase</option>
-            <option value="pct_decrease">% Decrease</option>
-            <option value="new_record">New Price Record</option>
+            <option value="target_price">{t("targetPriceOption")}</option>
+            <option value="pct_increase">{t("pctIncreaseOption")}</option>
+            <option value="pct_decrease">{t("pctDecreaseOption")}</option>
+            <option value="new_record">{t("newRecordOption")}</option>
           </select>
         </div>
 
@@ -278,9 +280,11 @@ export default function AlertsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Active Alerts */}
           <section className="space-y-3">
-            <h2 className="font-bold text-lg text-[#202820]">Your Price Alerts ({alerts.length})</h2>
+            <h2 className="font-bold text-lg text-[#202820]">
+              {t("yourAlertsTitle")} ({alerts.length})
+            </h2>
             {alerts.length === 0 ? (
-              <EmptyState title="No alerts configured yet" />
+              <EmptyState title={t("noAlertsYet")} />
             ) : (
               <div className="space-y-2.5">
                 {alerts.map((a) => (
@@ -338,7 +342,7 @@ export default function AlertsPage() {
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-lg text-[#202820]">
-                Notifications ({notifications.length})
+                {t("notificationsTitle")} ({notifications.length})
               </h2>
               {notifications.length > 0 && (
                 <button
@@ -347,12 +351,12 @@ export default function AlertsPage() {
                   className="inline-flex items-center gap-1 text-xs font-medium text-[#168447] hover:underline"
                 >
                   <CheckCheck className="w-4 h-4" />
-                  Mark all read
+                  {t("markAllRead")}
                 </button>
               )}
             </div>
             {notifications.length === 0 ? (
-              <EmptyState title="No notifications yet" />
+              <EmptyState title={t("noNotificationsYet")} />
             ) : (
               <div className="space-y-2.5">
                 {notifications.map((n) => (

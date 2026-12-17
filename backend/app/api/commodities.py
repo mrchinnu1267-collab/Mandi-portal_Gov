@@ -69,6 +69,9 @@ def list_commodities(
                 "id": c.id,
                 "name": c.name,
                 "commodity_group": c.commodity_group,
+                "local_names": c.local_names or {},
+                "image_path": c.image_path,
+                "alt_text": c.alt_text,
                 "has_latest_report": info is not None,
                 "latest": info,
             }

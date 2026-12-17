@@ -21,17 +21,16 @@ import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { CommodityItem, PriceHistoryResponse, StateItem } from "@/types/api";
 
-const WINDOWS = [
-  { label: "7 Days", days: 7 },
-  { label: "30 Days", days: 30 },
-  { label: "90 Days", days: 90 },
-  { label: "6 Months", days: 180 },
-  { label: "1 Year", days: 365 },
-];
-
 function TrendsContent() {
   const searchParams = useSearchParams();
   const { language, t } = useAuth();
+  const WINDOWS = [
+    { label: t("days7"), days: 7 },
+    { label: t("days30"), days: 30 },
+    { label: t("days90"), days: 90 },
+    { label: t("months6"), days: 180 },
+    { label: t("year1"), days: 365 },
+  ];
 
   const [commodities, setCommodities] = useState<CommodityItem[]>([]);
   const [states, setStates] = useState<StateItem[]>([]);
@@ -149,31 +148,31 @@ function TrendsContent() {
         <>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div className="bg-white border border-[#DCE5DC] rounded-xl p-3.5">
-              <div className="text-xs text-[#5A665A]">Observations</div>
+              <div className="text-xs text-[#5A665A]">{t("observationsLabel")}</div>
               <div className="text-lg font-bold text-[#202820] mt-0.5">
                 {history.summary.observations}
               </div>
             </div>
             <div className="bg-white border border-[#DCE5DC] rounded-xl p-3.5">
-              <div className="text-xs text-[#5A665A]">Latest Modal</div>
+              <div className="text-xs text-[#5A665A]">{t("latestModalLabel")}</div>
               <div className="text-lg font-bold text-[#105C35] mt-0.5">
                 {formatINR(history.summary.latest_modal_price, language)}
               </div>
             </div>
             <div className="bg-white border border-[#DCE5DC] rounded-xl p-3.5">
-              <div className="text-xs text-[#5A665A]">Period Low</div>
+              <div className="text-xs text-[#5A665A]">{t("periodLowLabel")}</div>
               <div className="text-lg font-bold text-[#202820] mt-0.5">
                 {formatINR(history.summary.period_low_modal, language)}
               </div>
             </div>
             <div className="bg-white border border-[#DCE5DC] rounded-xl p-3.5">
-              <div className="text-xs text-[#5A665A]">Period High</div>
+              <div className="text-xs text-[#5A665A]">{t("periodHighLabel")}</div>
               <div className="text-lg font-bold text-[#202820] mt-0.5">
                 {formatINR(history.summary.period_high_modal, language)}
               </div>
             </div>
             <div className="bg-white border border-[#DCE5DC] rounded-xl p-3.5">
-              <div className="text-xs text-[#5A665A]">Period Avg</div>
+              <div className="text-xs text-[#5A665A]">{t("periodAvgLabel")}</div>
               <div className="text-lg font-bold text-[#202820] mt-0.5">
                 {formatINR(history.summary.period_avg_modal, language)}
               </div>
@@ -208,7 +207,7 @@ function TrendsContent() {
                     <Line
                       type="monotone"
                       dataKey="min_price"
-                      name="Min Price"
+                      name={t("minPrice")}
                       stroke="#5A665A"
                       strokeWidth={1.5}
                       dot={{ r: 3 }}
@@ -217,7 +216,7 @@ function TrendsContent() {
                     <Line
                       type="monotone"
                       dataKey="modal_price"
-                      name="Modal Price"
+                      name={t("modalPrice")}
                       stroke="#168447"
                       strokeWidth={2.5}
                       dot={{ r: 4 }}
@@ -226,7 +225,7 @@ function TrendsContent() {
                     <Line
                       type="monotone"
                       dataKey="max_price"
-                      name="Max Price"
+                      name={t("maxPrice")}
                       stroke="#E9A23B"
                       strokeWidth={1.5}
                       dot={{ r: 3 }}

@@ -143,7 +143,9 @@ export default function CalculatorPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#5A665A] mb-1">Quantity</label>
+            <label className="block text-xs font-medium text-[#5A665A] mb-1">
+              {t("quantityLabel")}
+            </label>
             <div className="flex gap-2">
               <input
                 type="number"
@@ -159,15 +161,15 @@ export default function CalculatorPage() {
                 onChange={(e) => setUnit(e.target.value as "quintal" | "kg")}
                 className="rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
               >
-                <option value="quintal">Quintals</option>
-                <option value="kg">Kilograms</option>
+                <option value="quintal">{t("quintalsLabel")}</option>
+                <option value="kg">{t("kilogramsLabel")}</option>
               </select>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[#5A665A] mb-1">
-              Expected Selling Price (INR / quintal)
+              {t("expectedPriceLabel")}
             </label>
             <input
               type="number"
@@ -182,7 +184,7 @@ export default function CalculatorPage() {
 
           <div>
             <label className="block text-xs font-medium text-[#5A665A] mb-1">
-              Estimated Transport Cost (INR, optional)
+              {t("transportCostLabel")}
             </label>
             <input
               type="number"
@@ -195,7 +197,7 @@ export default function CalculatorPage() {
 
           <div>
             <label className="block text-xs font-medium text-[#5A665A] mb-1">
-              Estimated Handling / Labour Cost (INR, optional)
+              {t("handlingCostLabel")}
             </label>
             <input
               type="number"
@@ -212,32 +214,32 @@ export default function CalculatorPage() {
           disabled={busy}
           className="px-6 py-2.5 rounded-xl bg-[#168447] hover:bg-[#105C35] text-white font-medium text-sm transition-colors"
         >
-          {busy ? "Calculating..." : t("calculateProceeds")}
+          {busy ? t("calculatingLabel") : t("calculateProceeds")}
         </button>
       </form>
 
       {result && (
         <div className="bg-white border border-[#168447] rounded-2xl p-6 space-y-4">
-          <h2 className="font-bold text-lg text-[#105C35]">Estimated Revenue Summary</h2>
+          <h2 className="font-bold text-lg text-[#105C35]">{t("estimatedSummaryTitle")}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-[#F7F9F7] rounded-xl p-3.5">
-              <div className="text-xs text-[#5A665A]">Quantity (Quintals)</div>
+              <div className="text-xs text-[#5A665A]">{t("quantityQuintalsLabel")}</div>
               <div className="text-lg font-bold mt-0.5">{result.quantity_quintals} qtl</div>
             </div>
             <div className="bg-[#F7F9F7] rounded-xl p-3.5">
-              <div className="text-xs text-[#5A665A]">Gross Value (Est.)</div>
+              <div className="text-xs text-[#5A665A]">{t("grossValueLabel")}</div>
               <div className="text-lg font-bold mt-0.5">
                 {formatINR(result.gross_selling_value, language)}
               </div>
             </div>
             <div className="bg-[#F7F9F7] rounded-xl p-3.5">
-              <div className="text-xs text-[#5A665A]">Total Expenses</div>
+              <div className="text-xs text-[#5A665A]">{t("totalExpensesLabel")}</div>
               <div className="text-lg font-bold text-amber-800 mt-0.5">
                 {formatINR(result.total_costs, language)}
               </div>
             </div>
             <div className="bg-[#EAF6EE] rounded-xl p-3.5">
-              <div className="text-xs text-[#105C35]">Estimated Net Proceeds</div>
+              <div className="text-xs text-[#105C35]">{t("netProceedsLabel")}</div>
               <div className="text-lg font-bold text-[#105C35] mt-0.5">
                 {formatINR(result.estimated_net_proceeds, language)}
               </div>

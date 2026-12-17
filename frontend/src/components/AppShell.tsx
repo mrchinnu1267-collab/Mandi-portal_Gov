@@ -12,6 +12,7 @@ import {
   Info,
   LogIn,
   LogOut,
+  MapPin,
   Menu,
   Search,
   ShieldCheck,
@@ -46,12 +47,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/", label: t("navDashboard"), icon: Home },
     { href: "/prices", label: t("navPrices"), icon: Search },
     { href: "/compare", label: t("navCompare"), icon: GitCompare },
+    { href: "/nearby", label: t("navMap"), icon: MapPin },
     { href: "/trends", label: t("navTrends"), icon: BarChart3 },
     { href: "/intelligence", label: t("navIntelligence"), icon: TrendingUp },
     { href: "/my-crops", label: t("navMyCrops"), icon: Wheat },
     { href: "/alerts", label: t("navAlerts"), icon: Bell },
     { href: "/about", label: t("navAbout"), icon: Info },
     ...(isAdmin ? [{ href: "/admin", label: t("navAdmin"), icon: ShieldCheck }] : []),
+  ];
+
+  const mobileBottomItems = [
+    { href: "/", label: t("navDashboard"), icon: Home },
+    { href: "/prices", label: t("navPrices"), icon: Search },
+    { href: "/nearby", label: t("navMap"), icon: MapPin },
+    { href: "/compare", label: t("navCompare"), icon: GitCompare },
+    { href: "/profile", label: t("navProfile"), icon: User },
   ];
 
   const handleLogout = async () => {
@@ -149,6 +159,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 తెలుగు
               </button>
+              <button
+                type="button"
+                onClick={() => setLanguage("hi")}
+                className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  language === "hi"
+                    ? "bg-[#168447] text-white"
+                    : "text-[#5A665A] hover:text-[#202820]"
+                }`}
+              >
+                हिन्दी
+              </button>
             </div>
             <div className="hidden sm:flex items-center gap-1 border border-[#DCE5DC] rounded-lg px-2 py-1.5 bg-white">
               <Globe className="w-3.5 h-3.5 text-[#168447] shrink-0" />
@@ -245,7 +266,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Page Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">{children}</main>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-6">
+        {children}
+      </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#DCE5DC] grid grid-cols-5"
+        aria-label="Mobile bottom navigation"
+      >
+        {mobileBottomItems.map((item) => {
+          const active =
+            item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center py-2 px-1 text-[11px] font-medium ${
+                active ? "text-[#168447] bg-[#EAF6EE]/60" : "text-[#5A665A]"
+              }`}
+            >
+              <Icon className="w-5 h-5 mb-0.5" />
+              <span className="truncate max-w-full">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
 
       {/* Footer */}
       <footer className="bg-white border-t border-[#DCE5DC] mt-10">
