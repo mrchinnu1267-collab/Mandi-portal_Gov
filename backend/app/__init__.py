@@ -1,0 +1,2 @@
+"""Bharat Mandi Connect backend."""
+

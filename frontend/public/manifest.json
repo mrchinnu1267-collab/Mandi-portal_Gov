@@ -1,0 +1,16 @@
+{
+  "name": "Bharat Mandi Connect",
+  "short_name": "MandiConnect",
+  "description": "Independent agricultural market price intelligence and farmer assistance portal for India.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F9F7",
+  "theme_color": "#168447",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

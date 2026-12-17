@@ -1,0 +1,37 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+backend/.env
+frontend/.env.local
+
+# Python
+**/__pycache__/
+**/.venv/
+**/.pytest_cache/
+**/.coverage
+**/coverage.xml
+*.pyc
+
+# Node / Next.js
+**/node_modules/
+**/.next/
+**/out/
+**/playwright-report/
+**/test-results/
+**/coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local PostgreSQL development data and generated artifacts
+infrastructure/local-pg/
+backend/generated_reports/
+*.log
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
