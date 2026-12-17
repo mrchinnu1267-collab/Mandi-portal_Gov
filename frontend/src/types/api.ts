@@ -235,8 +235,10 @@ export interface PriceAlertItem {
   district_id: number | null;
   mandi_id: number | null;
   mandi_name: string | null;
+  alert_type?: "target_price" | "pct_increase" | "pct_decrease" | "new_record";
   condition: "above" | "below";
   target_price: number;
+  threshold_pct?: number | null;
   is_active: boolean;
   last_triggered_at: string | null;
   created_at: string | null;

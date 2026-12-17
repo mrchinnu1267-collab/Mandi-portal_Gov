@@ -71,13 +71,17 @@ class PriceAlertCreate(StrictModel):
     state_id: int | None = Field(default=None, gt=0)
     district_id: int | None = Field(default=None, gt=0)
     mandi_id: int | None = Field(default=None, gt=0)
+    alert_type: Literal["target_price", "pct_increase", "pct_decrease", "new_record"] = "target_price"
     condition: Literal["above", "below"] = "above"
-    target_price: Decimal = Field(gt=0, le=Decimal("10000000"))
+    target_price: Decimal = Field(default=Decimal("1"), gt=0, le=Decimal("10000000"))
+    threshold_pct: Decimal | None = Field(default=None, gt=0, le=Decimal("500"))
 
 
 class PriceAlertUpdate(StrictModel):
+    alert_type: Literal["target_price", "pct_increase", "pct_decrease", "new_record"] | None = None
     condition: Literal["above", "below"] | None = None
     target_price: Decimal | None = Field(default=None, gt=0, le=Decimal("10000000"))
+    threshold_pct: Decimal | None = Field(default=None, gt=0, le=Decimal("500"))
     is_active: bool | None = None
 
 
@@ -94,6 +98,7 @@ class CalculatorRequest(StrictModel):
     expected_price_per_quintal: Decimal = Field(gt=0, le=Decimal("10000000"))
     transport_cost: Decimal = Field(default=Decimal("0"), ge=0, le=Decimal("10000000"))
     handling_cost: Decimal = Field(default=Decimal("0"), ge=0, le=Decimal("10000000"))
+    other_cost: Decimal = Field(default=Decimal("0"), ge=0, le=Decimal("10000000"))
 
 
 class MandiCreate(StrictModel):
@@ -158,4 +163,43 @@ class ReportCreate(StrictModel):
     district_id: int | None = Field(default=None, gt=0)
     commodity_id: int | None = Field(default=None, gt=0)
     limit: int = Field(default=5000, ge=1, le=50000)
+
+
+class SavedComparisonCreate(StrictModel):
+    title: str = Field(min_length=2, max_length=200)
+    commodity_id: int = Field(gt=0)
+    mandi_ids: list[int] = Field(min_length=1, max_length=20)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class UserAdminUpdate(StrictModel):
+    role: Literal[
+        "public_user",
+        "farmer",
+        "mandi_officer",
+        "district_officer",
+        "state_admin",
+        "central_admin",
+        "super_admin",
+    ] | None = None
+    is_active: bool | None = None
+
+
+class DataSourceCreate(StrictModel):
+    code: str = Field(min_length=2, max_length=60)
+    name: str = Field(min_length=2, max_length=200)
+    organization: str = Field(min_length=2, max_length=240)
+    source_url: str = Field(min_length=5, max_length=500)
+    license_name: str = Field(default="Government Open Data", max_length=160)
+    description: str = Field(default="", max_length=1000)
+
+
+class CommodityCreate(StrictModel):
+    name: str = Field(min_length=2, max_length=200)
+    commodity_group: str | None = Field(default=None, max_length=120)
+
+
+class PriceReviewRequest(StrictModel):
+    review_status: Literal["approved", "flagged", "unreviewed"]
+    note: str = Field(default="", max_length=1000)
 

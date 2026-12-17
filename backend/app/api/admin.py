@@ -26,15 +26,20 @@ from app.models import (
     Mandi,
     MandiPrice,
     PriceCorrection,
+    Role,
     State,
     SynchronizationLog,
     User,
 )
 from app.schemas.requests import (
+    CommodityCreate,
     CorrectionCreate,
     CorrectionReview,
+    DataSourceCreate,
     MandiCreate,
     MandiUpdate,
+    PriceReviewRequest,
+    UserAdminUpdate,
 )
 from app.services.analytics_service import build_overview, scope_conditions
 from app.services.normalization import normalize_name
@@ -598,4 +603,193 @@ def audit_actions(
         ],
         "total": len(rows),
     }
+
+
+@router.get("/users")
+def list_users(
+    limit: int = Query(default=50, ge=1, le=200),
+    user: User = Depends(require_full_admin),
+    db: Session = Depends(get_db),
+):
+    rows = db.scalars(select(User).order_by(User.created_at.desc()).limit(limit)).all()
+    return {
+        "items": [
+            {
+                "id": str(u.id),
+                "email": u.email,
+                "full_name": u.full_name,
+                "role": u.role.name if u.role else None,
+                "is_active": u.is_active,
+                "last_login_at": iso(u.last_login_at),
+                "created_at": iso(u.created_at),
+            }
+            for u in rows
+        ],
+        "total": len(rows),
+    }
+
+
+@router.patch("/users/{target_user_id}")
+def update_user_admin(
+    target_user_id: str,
+    payload: UserAdminUpdate,
+    user: User = Depends(require_full_admin),
+    db: Session = Depends(get_db),
+):
+    import uuid as _uuid
+
+    try:
+        uid = _uuid.UUID(target_user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid user ID.") from exc
+    target = db.get(User, uid)
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found.")
+    before = {"role": target.role.name if target.role else None, "is_active": target.is_active}
+    if payload.role is not None:
+        role_obj = db.scalar(select(Role).where(Role.name == payload.role))
+        if not role_obj:
+            raise HTTPException(status_code=404, detail="Role not found.")
+        target.role_id = role_obj.id
+    if payload.is_active is not None:
+        if target.id == user.id and payload.is_active is False:
+            raise HTTPException(status_code=422, detail="You cannot deactivate your own account.")
+        target.is_active = payload.is_active
+    db.add(
+        AdministrativeAction(
+            actor_user_id=user.id,
+            action_type="user_updated",
+            entity_type="user",
+            entity_id=str(target.id),
+            summary=f"Updated user {target.email}.",
+            before_data=before,
+            after_data={"role": payload.role or before["role"], "is_active": target.is_active},
+        )
+    )
+    db.commit()
+    db.refresh(target)
+    return {
+        "id": str(target.id),
+        "email": target.email,
+        "full_name": target.full_name,
+        "role": target.role.name if target.role else None,
+        "is_active": target.is_active,
+    }
+
+
+@router.get("/sources")
+def list_sources(user: User = Depends(require_admin), db: Session = Depends(get_db)):
+    rows = db.scalars(select(DataSource).order_by(DataSource.id)).all()
+    return {
+        "items": [
+            {
+                "id": s.id,
+                "code": s.code,
+                "name": s.name,
+                "organization": s.organization,
+                "source_url": s.source_url,
+                "license_name": s.license_name,
+                "is_official": s.is_official,
+                "is_active": s.is_active,
+                "last_sync_at": iso(s.last_sync_at),
+                "last_success_at": iso(s.last_success_at),
+            }
+            for s in rows
+        ]
+    }
+
+
+@router.post("/sources", status_code=201)
+def create_source(
+    payload: DataSourceCreate,
+    user: User = Depends(require_full_admin),
+    db: Session = Depends(get_db),
+):
+    code = payload.code.strip().upper().replace(" ", "_")
+    if db.scalar(select(DataSource.id).where(DataSource.code == code)):
+        raise HTTPException(status_code=409, detail="A data source with this code already exists.")
+    src = DataSource(
+        code=code,
+        name=payload.name,
+        organization=payload.organization,
+        source_url=payload.source_url,
+        license_name=payload.license_name,
+        description=payload.description,
+        is_official=True,
+        is_active=True,
+    )
+    db.add(src)
+    db.flush()
+    db.add(
+        AdministrativeAction(
+            actor_user_id=user.id,
+            action_type="data_source_created",
+            entity_type="data_source",
+            entity_id=str(src.id),
+            summary=f"Added data source {src.code} ({src.name}).",
+        )
+    )
+    db.commit()
+    db.refresh(src)
+    return {"id": src.id, "code": src.code, "name": src.name, "organization": src.organization}
+
+
+@router.post("/commodities", status_code=201)
+def create_commodity(
+    payload: CommodityCreate,
+    user: User = Depends(require_full_admin),
+    db: Session = Depends(get_db),
+):
+    norm = normalize_name(payload.name)
+    if db.scalar(select(Commodity.id).where(Commodity.normalized_name == norm)):
+        raise HTTPException(status_code=409, detail="Commodity already exists.")
+    c = Commodity(
+        name=payload.name,
+        normalized_name=norm,
+        commodity_group=payload.commodity_group,
+        is_active=True,
+    )
+    db.add(c)
+    db.flush()
+    db.add(
+        AdministrativeAction(
+            actor_user_id=user.id,
+            action_type="commodity_created",
+            entity_type="commodity",
+            entity_id=str(c.id),
+            summary=f"Created commodity '{c.name}'.",
+        )
+    )
+    db.commit()
+    db.refresh(c)
+    return {"id": c.id, "name": c.name, "commodity_group": c.commodity_group}
+
+
+@router.patch("/prices/{price_id}/review")
+def review_price_record(
+    price_id: int,
+    payload: PriceReviewRequest,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    price = db.get(MandiPrice, price_id)
+    if not price:
+        raise HTTPException(status_code=404, detail="Price record not found.")
+    enforce_scope(user, state_id=price.state_id, district_id=price.district_id, mandi_id=price.mandi_id)
+    before = {"review_status": price.review_status}
+    price.review_status = payload.review_status
+    db.add(
+        AdministrativeAction(
+            actor_user_id=user.id,
+            action_type="price_record_reviewed",
+            entity_type="mandi_price",
+            entity_id=str(price.id),
+            summary=f"Marked price record #{price.id} as {payload.review_status}.",
+            before_data=before,
+            after_data={"review_status": price.review_status},
+            reason=payload.note or None,
+        )
+    )
+    db.commit()
+    return {"id": price.id, "review_status": price.review_status}
 

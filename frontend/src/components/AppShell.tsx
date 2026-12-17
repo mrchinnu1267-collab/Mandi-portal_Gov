@@ -6,18 +6,19 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   Bell,
-  Calculator,
   GitCompare,
   Globe,
   Home,
+  Info,
   LogIn,
   LogOut,
-  MapPin,
   Menu,
   Search,
   ShieldCheck,
   Sprout,
+  TrendingUp,
   User,
+  Wheat,
   WifiOff,
   X,
 } from "lucide-react";
@@ -45,10 +46,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/", label: t("navDashboard"), icon: Home },
     { href: "/prices", label: t("navPrices"), icon: Search },
     { href: "/compare", label: t("navCompare"), icon: GitCompare },
-    { href: "/nearby", label: t("navNearby"), icon: MapPin },
-    { href: "/calculator", label: t("navCalculator"), icon: Calculator },
     { href: "/trends", label: t("navTrends"), icon: BarChart3 },
+    { href: "/intelligence", label: t("navIntelligence"), icon: TrendingUp },
+    { href: "/my-crops", label: t("navMyCrops"), icon: Wheat },
     { href: "/alerts", label: t("navAlerts"), icon: Bell },
+    { href: "/about", label: t("navAbout"), icon: Info },
     ...(isAdmin ? [{ href: "/admin", label: t("navAdmin"), icon: ShieldCheck }] : []),
   ];
 
@@ -227,36 +229,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div>
             <p className="font-semibold text-[#202820]">{t("appName")}</p>
             <p className="mt-0.5">
-              Public market data sourced from{" "}
-              <a
-                href="https://data.gov.in/"
-                target="_blank"
-                rel="noreferrer"
-                className="underline text-[#168447]"
-              >
-                Open Government Data (data.gov.in)
-              </a>{" "}
-              and{" "}
-              <a
-                href="https://agmarknet.gov.in/"
-                target="_blank"
-                rel="noreferrer"
-                className="underline text-[#168447]"
-              >
-                AGMARKNET
-              </a>
-              . Daily reported snapshots; not an official Government of India portal.
+              Controlled agricultural dataset architecture — works without external price APIs.
+              Daily reported market snapshots; not an official Government of India portal.
             </p>
           </div>
           <div className="flex flex-wrap gap-4">
             <Link href="/prices" className="hover:text-[#168447]">
               {t("navPrices")}
             </Link>
-            <Link href="/compare" className="hover:text-[#168447]">
-              {t("navCompare")}
+            <Link href="/calculator" className="hover:text-[#168447]">
+              {t("navCalculator")}
             </Link>
             <Link href="/nearby" className="hover:text-[#168447]">
               {t("navNearby")}
+            </Link>
+            <Link href="/about" className="hover:text-[#168447]">
+              {t("navAbout")}
             </Link>
             <Link href="/admin" className="hover:text-[#168447]">
               {t("navAdmin")}

@@ -12,7 +12,9 @@ from app.api.serializers import (
     LANGUAGE_CODES,
     alert_payload,
     favorite_payload,
+    iso,
     notification_payload,
+    num,
     user_payload,
 )
 from app.core.database import get_db
@@ -23,6 +25,8 @@ from app.models import (
     Mandi,
     Notification,
     PriceAlert,
+    SavedComparison,
+    SellingEstimate,
     State,
     User,
 )
@@ -32,6 +36,7 @@ from app.schemas import (
     PriceAlertUpdate,
     ProfileUpdate,
 )
+from app.schemas.requests import SavedComparisonCreate
 from app.services.alert_service import evaluate_alerts
 
 
@@ -246,8 +251,10 @@ def create_alert(
         state_id=state_id,
         district_id=district_id,
         mandi_id=mandi_id,
+        alert_type=payload.alert_type,
         condition=payload.condition,
         target_price=payload.target_price,
+        threshold_pct=payload.threshold_pct,
         is_active=True,
     )
     db.add(alert)
@@ -271,7 +278,7 @@ def update_alert(
     if not alert:
         raise HTTPException(status_code=404, detail="Price alert not found.")
     data = payload.model_dump(exclude_unset=True)
-    for field in ("condition", "target_price", "is_active"):
+    for field in ("alert_type", "condition", "target_price", "threshold_pct", "is_active"):
         if field in data and data[field] is not None:
             setattr(alert, field, data[field])
     db.commit()
@@ -359,4 +366,116 @@ def mark_all_notifications_read(
     )
     db.commit()
     return {"updated": int(result.rowcount or 0)}
+
+
+@router.get("/saved-comparisons")
+def list_saved_comparisons(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(
+        select(SavedComparison)
+        .where(SavedComparison.user_id == user.id)
+        .order_by(SavedComparison.created_at.desc(), SavedComparison.id.desc())
+    ).all()
+    items = []
+    for row in rows:
+        commodity = db.get(Commodity, row.commodity_id)
+        mandis = db.scalars(select(Mandi).where(Mandi.id.in_(row.mandi_ids or []))).all() if row.mandi_ids else []
+        items.append(
+            {
+                "id": row.id,
+                "title": row.title,
+                "commodity_id": row.commodity_id,
+                "commodity_name": commodity.name if commodity else None,
+                "mandi_ids": row.mandi_ids or [],
+                "mandi_names": [m.name for m in mandis],
+                "notes": row.notes,
+                "created_at": iso(row.created_at),
+            }
+        )
+    return {"items": items}
+
+
+@router.post("/saved-comparisons", status_code=201)
+def create_saved_comparison(
+    payload: SavedComparisonCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    commodity = db.get(Commodity, payload.commodity_id)
+    if not commodity:
+        raise HTTPException(status_code=404, detail="Commodity not found.")
+    row = SavedComparison(
+        user_id=user.id,
+        title=payload.title,
+        commodity_id=payload.commodity_id,
+        mandi_ids=payload.mandi_ids,
+        notes=payload.notes,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {
+        "id": row.id,
+        "title": row.title,
+        "commodity_id": row.commodity_id,
+        "commodity_name": commodity.name,
+        "mandi_ids": row.mandi_ids,
+        "notes": row.notes,
+        "created_at": iso(row.created_at),
+    }
+
+
+@router.delete("/saved-comparisons/{comparison_id}")
+def delete_saved_comparison(
+    comparison_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    row = db.scalar(
+        select(SavedComparison).where(
+            SavedComparison.id == comparison_id, SavedComparison.user_id == user.id
+        )
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Saved comparison not found.")
+    db.delete(row)
+    db.commit()
+    return {"status": "deleted"}
+
+
+@router.get("/selling-estimates")
+def list_selling_estimates(
+    limit: int = Query(default=20, ge=1, le=100),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    rows = db.scalars(
+        select(SellingEstimate)
+        .where(SellingEstimate.user_id == user.id)
+        .order_by(SellingEstimate.created_at.desc(), SellingEstimate.id.desc())
+        .limit(limit)
+    ).all()
+    items = []
+    for r in rows:
+        commodity = db.get(Commodity, r.commodity_id) if r.commodity_id else None
+        mandi = db.get(Mandi, r.mandi_id) if r.mandi_id else None
+        items.append(
+            {
+                "id": r.id,
+                "commodity_id": r.commodity_id,
+                "commodity_name": commodity.name if commodity else None,
+                "mandi_id": r.mandi_id,
+                "mandi_name": mandi.name if mandi else None,
+                "quantity_entered": num(r.quantity_entered),
+                "unit_entered": r.unit_entered,
+                "quantity_quintals": num(r.quantity_quintals),
+                "expected_price_per_quintal": num(r.expected_price_per_quintal),
+                "transport_cost": num(r.transport_cost),
+                "handling_cost": num(r.handling_cost),
+                "other_cost": num(r.other_cost),
+                "gross_value": num(r.gross_value),
+                "estimated_net_realization": num(r.estimated_net_realization),
+                "created_at": iso(r.created_at),
+            }
+        )
+    return {"items": items}
 

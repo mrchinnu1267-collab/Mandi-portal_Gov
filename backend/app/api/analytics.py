@@ -10,7 +10,17 @@ from app.analytics.anomalies import detect_and_store_anomalies
 from app.api.deps import get_optional_user, require_admin, require_full_admin, scope_for
 from app.api.serializers import iso, num
 from app.core.database import get_db
-from app.models import AdministrativeAction, AnomalyAlert, Commodity, Mandi, State, User
+from app.models import (
+    AdministrativeAction,
+    AnomalyAlert,
+    Commodity,
+    District,
+    Mandi,
+    MandiPrice,
+    PriceHistory,
+    State,
+    User,
+)
 from app.schemas.requests import AnomalyReview
 from app.services.analytics_service import (
     build_commodity_analytics,
@@ -184,3 +194,132 @@ def review_anomaly(
     db.commit()
     db.refresh(alert)
     return _anomaly_payload(db, alert)
+
+
+@router.get("/intelligence")
+def market_intelligence(
+    state_id: int | None = Query(default=None, gt=0),
+    commodity_id: int | None = Query(default=None, gt=0),
+    db: Session = Depends(get_db),
+):
+    """Explainable market intelligence strictly derived from stored database records."""
+    scope = {"state_id": state_id, "district_id": None, "mandi_id": None} if state_id else None
+    overview = build_overview(db, scope)
+    latest_date_str = overview["reporting_period"]["latest_market_date"]
+
+    top_markets_stmt = (
+        select(
+            MandiPrice.mandi_id,
+            Mandi.name.label("mandi_name"),
+            District.name.label("district_name"),
+            State.name.label("state_name"),
+            Commodity.name.label("commodity_name"),
+            MandiPrice.modal_price,
+            MandiPrice.min_price,
+            MandiPrice.max_price,
+            MandiPrice.arrival_qty,
+            MandiPrice.market_date,
+        )
+        .join(Mandi, Mandi.id == MandiPrice.mandi_id)
+        .join(District, District.id == MandiPrice.district_id)
+        .join(State, State.id == MandiPrice.state_id)
+        .join(Commodity, Commodity.id == MandiPrice.commodity_id)
+        .where(MandiPrice.record_type == "daily_reported", MandiPrice.modal_price.is_not(None))
+    )
+    if state_id:
+        top_markets_stmt = top_markets_stmt.where(MandiPrice.state_id == state_id)
+    if commodity_id:
+        top_markets_stmt = top_markets_stmt.where(MandiPrice.commodity_id == commodity_id)
+    if latest_date_str:
+        from datetime import date as _date
+
+        top_markets_stmt = top_markets_stmt.where(
+            MandiPrice.market_date == _date.fromisoformat(latest_date_str)
+        )
+
+    top_markets = [
+        {
+            "mandi_id": r.mandi_id,
+            "mandi_name": r.mandi_name,
+            "district_name": r.district_name,
+            "state_name": r.state_name,
+            "commodity_name": r.commodity_name,
+            "modal_price": num(r.modal_price),
+            "min_price": num(r.min_price),
+            "max_price": num(r.max_price),
+            "arrival_qty": num(r.arrival_qty),
+            "market_date": r.market_date.isoformat(),
+        }
+        for r in db.execute(
+            top_markets_stmt.order_by(MandiPrice.modal_price.desc()).limit(10)
+        ).all()
+    ]
+
+    # Historical volatility by commodity (using stored PriceHistory observations)
+    hist_stmt = (
+        select(
+            PriceHistory.commodity_id,
+            Commodity.name.label("commodity_name"),
+            func.count(PriceHistory.id).label("obs"),
+            func.avg(PriceHistory.modal_price).label("avg_p"),
+            func.min(PriceHistory.modal_price).label("min_p"),
+            func.max(PriceHistory.modal_price).label("max_p"),
+            func.stddev_pop(PriceHistory.modal_price).label("std_p"),
+        )
+        .join(Commodity, Commodity.id == PriceHistory.commodity_id)
+        .where(PriceHistory.modal_price.is_not(None))
+        .group_by(PriceHistory.commodity_id, Commodity.name)
+        .having(func.count(PriceHistory.id) >= 3)
+        .order_by(func.count(PriceHistory.id).desc())
+        .limit(12)
+    )
+    if state_id:
+        hist_stmt = hist_stmt.where(PriceHistory.state_id == state_id)
+    if commodity_id:
+        hist_stmt = hist_stmt.where(PriceHistory.commodity_id == commodity_id)
+
+    volatility = []
+    for r in db.execute(hist_stmt).all():
+        avg_val = num(r.avg_p)
+        std_val = num(r.std_p)
+        cv_pct = round((std_val / avg_val) * 100, 1) if avg_val and std_val else None
+        volatility.append(
+            {
+                "commodity_id": r.commodity_id,
+                "commodity_name": r.commodity_name,
+                "observations": int(r.obs),
+                "avg_modal_price": avg_val,
+                "min_modal_price": num(r.min_p),
+                "max_modal_price": num(r.max_p),
+                "volatility_pct": cv_pct,
+            }
+        )
+
+    arrival_rows = [
+        {
+            "mandi_name": r.mandi_name,
+            "commodity_name": r.commodity_name,
+            "arrival_qty": num(r.arrival_qty),
+            "modal_price": num(r.modal_price),
+            "market_date": r.market_date.isoformat(),
+        }
+        for r in db.execute(
+            top_markets_stmt.where(MandiPrice.arrival_qty.is_not(None))
+            .order_by(MandiPrice.arrival_qty.desc())
+            .limit(10)
+        ).all()
+    ]
+
+    return {
+        "latest_market_date": latest_date_str,
+        "counts": overview["counts"],
+        "highest_modal_markets": top_markets,
+        "top_gainers": overview["top_gainers"],
+        "top_losers": overview["top_losers"],
+        "historical_volatility": volatility,
+        "arrival_price_observations": arrival_rows,
+        "methodology_note": (
+            "All insights are computed directly from stored daily-reported market records. "
+            "No AI-fabricated forecasts or external live feeds are used."
+        ),
+    }

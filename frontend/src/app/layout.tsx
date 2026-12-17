@@ -4,9 +4,9 @@ import { AuthProvider } from "@/lib/auth-context";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "Bharat Mandi Connect | Agricultural Market Price Intelligence",
+  title: "MandiMitra | Agricultural Market Price Intelligence",
   description:
-    "Check daily reported Indian mandi prices, compare nearby APMCs, track historical price trends, and estimate net selling proceeds.",
+    "Check reported mandi prices across Andhra Pradesh and India, compare markets, track historical trends, and estimate net selling realization.",
   manifest: "/manifest.json",
 };
 

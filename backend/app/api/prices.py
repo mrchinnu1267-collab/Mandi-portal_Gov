@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_optional_user
 from app.api.mandis import haversine_km
 from app.api.serializers import iso, num
 from app.core.database import get_db
@@ -20,7 +21,9 @@ from app.models import (
     Mandi,
     MandiPrice,
     PriceHistory,
+    SellingEstimate,
     State,
+    User,
 )
 from app.schemas import CalculatorRequest
 
@@ -414,7 +417,11 @@ calc_router = APIRouter(tags=["Farmer tools"])
 
 
 @calc_router.post("/calculator/estimate")
-def calculate_estimate(payload: CalculatorRequest, db: Session = Depends(get_db)):
+def calculate_estimate(
+    payload: CalculatorRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
     if payload.commodity_id and not db.get(Commodity, payload.commodity_id):
         raise HTTPException(status_code=404, detail="Commodity not found.")
     if payload.mandi_id and not db.get(Mandi, payload.mandi_id):
@@ -423,8 +430,26 @@ def calculate_estimate(payload: CalculatorRequest, db: Session = Depends(get_db)
         payload.quantity / Decimal("100") if payload.unit == "kg" else payload.quantity
     )
     gross = (qty_quintals * payload.expected_price_per_quintal).quantize(Decimal("0.01"))
-    costs = (payload.transport_cost + payload.handling_cost).quantize(Decimal("0.01"))
+    costs = (payload.transport_cost + payload.handling_cost + payload.other_cost).quantize(Decimal("0.01"))
     net = (gross - costs).quantize(Decimal("0.01"))
+    if user:
+        db.add(
+            SellingEstimate(
+                user_id=user.id,
+                commodity_id=payload.commodity_id,
+                mandi_id=payload.mandi_id,
+                quantity_entered=payload.quantity,
+                unit_entered=payload.unit,
+                quantity_quintals=qty_quintals.quantize(Decimal("0.0001")),
+                expected_price_per_quintal=payload.expected_price_per_quintal,
+                transport_cost=payload.transport_cost,
+                handling_cost=payload.handling_cost,
+                other_cost=payload.other_cost,
+                gross_value=gross,
+                estimated_net_realization=net,
+            )
+        )
+        db.commit()
     reference = None
     if payload.commodity_id and payload.mandi_id:
         ref = db.scalar(
@@ -455,6 +480,7 @@ def calculate_estimate(payload: CalculatorRequest, db: Session = Depends(get_db)
         "gross_selling_value": float(gross),
         "transport_cost": float(payload.transport_cost),
         "handling_cost": float(payload.handling_cost),
+        "other_cost": float(payload.other_cost),
         "total_costs": float(costs),
         "estimated_net_proceeds": float(net),
         "reference_latest_price": reference,

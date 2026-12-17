@@ -1,7 +1,7 @@
 {
-  "name": "Bharat Mandi Connect",
-  "short_name": "MandiConnect",
-  "description": "Independent agricultural market price intelligence and farmer assistance portal for India.",
+  "name": "MandiMitra — Agricultural Market Intelligence",
+  "short_name": "MandiMitra",
+  "description": "Trusted agricultural market price intelligence and farmer decision-support portal for India.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F7F9F7",

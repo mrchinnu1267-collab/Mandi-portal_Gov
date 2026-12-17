@@ -23,8 +23,12 @@ export default function AlertsPage() {
 
   const [commodityId, setCommodityId] = useState("");
   const [stateId, setStateId] = useState("");
+  const [alertType, setAlertType] = useState<
+    "target_price" | "pct_increase" | "pct_decrease" | "new_record"
+  >("target_price");
   const [condition, setCondition] = useState<"above" | "below">("above");
   const [targetPrice, setTargetPrice] = useState("2500");
+  const [thresholdPct, setThresholdPct] = useState("10");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,8 +77,13 @@ export default function AlertsPage() {
         body: JSON.stringify({
           commodity_id: Number(commodityId),
           state_id: stateId ? Number(stateId) : null,
+          alert_type: alertType,
           condition,
-          target_price: Number(targetPrice),
+          target_price: Number(targetPrice || 1),
+          threshold_pct:
+            alertType === "pct_increase" || alertType === "pct_decrease"
+              ? Number(thresholdPct)
+              : null,
         }),
       });
       await loadData();
@@ -159,7 +168,7 @@ export default function AlertsPage() {
       {/* Create Alert Form */}
       <form
         onSubmit={handleCreate}
-        className="bg-white border border-[#DCE5DC] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+        className="bg-white border border-[#DCE5DC] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
       >
         <div>
           <label className="block text-xs font-medium text-[#5A665A] mb-1">
@@ -197,30 +206,69 @@ export default function AlertsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#5A665A] mb-1">Condition</label>
+          <label className="block text-xs font-medium text-[#5A665A] mb-1">Alert Type</label>
           <select
-            value={condition}
-            onChange={(e) => setCondition(e.target.value as "above" | "below")}
+            value={alertType}
+            onChange={(e) =>
+              setAlertType(
+                e.target.value as "target_price" | "pct_increase" | "pct_decrease" | "new_record"
+              )
+            }
             className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
           >
-            <option value="above">Price at or above (≥)</option>
-            <option value="below">Price at or below (≤)</option>
+            <option value="target_price">Target Price</option>
+            <option value="pct_increase">% Increase</option>
+            <option value="pct_decrease">% Decrease</option>
+            <option value="new_record">New Price Record</option>
           </select>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[#5A665A] mb-1">
-            Target Price (INR/qtl)
-          </label>
-          <input
-            type="number"
-            min={1}
-            required
-            value={targetPrice}
-            onChange={(e) => setTargetPrice(e.target.value)}
-            className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm"
-          />
-        </div>
+        {alertType === "target_price" && (
+          <>
+            <div>
+              <label className="block text-xs font-medium text-[#5A665A] mb-1">Condition</label>
+              <select
+                value={condition}
+                onChange={(e) => setCondition(e.target.value as "above" | "below")}
+                className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
+              >
+                <option value="above">At or above (≥)</option>
+                <option value="below">At or below (≤)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#5A665A] mb-1">
+                Target Price (INR/qtl)
+              </label>
+              <input
+                type="number"
+                min={1}
+                required
+                value={targetPrice}
+                onChange={(e) => setTargetPrice(e.target.value)}
+                className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm"
+              />
+            </div>
+          </>
+        )}
+
+        {(alertType === "pct_increase" || alertType === "pct_decrease") && (
+          <div>
+            <label className="block text-xs font-medium text-[#5A665A] mb-1">
+              Threshold (%)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={500}
+              required
+              value={thresholdPct}
+              onChange={(e) => setThresholdPct(e.target.value)}
+              className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm"
+            />
+          </div>
+        )}
 
         <button
           type="submit"
@@ -253,9 +301,16 @@ export default function AlertsPage() {
                         {a.commodity_name || `Commodity #${a.commodity_id}`}
                       </div>
                       <div className="text-xs text-[#5A665A]">
-                        Notify when modal price is{" "}
-                        <strong>{a.condition === "above" ? "≥" : "≤"}</strong>{" "}
-                        {formatINR(a.target_price, language)} / qtl
+                        {a.alert_type === "pct_increase"
+                          ? `Notify when modal price increases by ≥ ${a.threshold_pct ?? 10}%`
+                          : a.alert_type === "pct_decrease"
+                          ? `Notify when modal price decreases by ≥ ${a.threshold_pct ?? 10}%`
+                          : a.alert_type === "new_record"
+                          ? "Notify on any newly imported daily price record"
+                          : `Notify when modal price is ${a.condition === "above" ? "≥" : "≤"} ${formatINR(
+                              a.target_price,
+                              language
+                            )} / qtl`}
                         {a.mandi_name ? ` • ${a.mandi_name}` : ""}
                       </div>
                     </div>

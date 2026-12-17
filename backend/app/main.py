@@ -11,7 +11,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import admin, analytics, auth, commodities, farmer, locations, mandis, prices, reports
+from app.api import (
+    admin,
+    analytics,
+    auth,
+    commodities,
+    farmer,
+    imports,
+    locations,
+    mandis,
+    prices,
+    reports,
+)
 from app.core.config import get_settings
 from app.core.database import SessionLocal, engine
 from app.core.errors import error_body, install_error_handlers
@@ -34,12 +45,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Bharat Mandi Connect API",
-    version="1.0.0",
+    title="MandiMitra API",
+    version="2.0.0",
     description=(
-        "Open API for daily reported Indian mandi prices, mandi comparison, stored price history, "
-        "farmer alerts, market analytics and scoped government administration. "
-        "Independent platform — not an official Government of India service."
+        "MandiMitra agricultural market intelligence API for Indian farmers and agricultural departments. "
+        "Operates on controlled dataset imports without external price API dependencies."
     ),
     docs_url="/docs",
     redoc_url="/redoc",
@@ -82,11 +92,11 @@ async def security_and_request_id_middleware(request: Request, call_next):
 @app.get("/", tags=["System"])
 def root():
     return {
-        "name": "Bharat Mandi Connect API",
-        "version": "1.0.0",
+        "name": "MandiMitra API",
+        "version": "2.0.0",
         "api_docs": "/docs",
         "health": "/health",
-        "disclaimer": "Independent agricultural market information platform. Not an official Government of India service.",
+        "disclaimer": "Independent agricultural market intelligence platform. Uses controlled dataset imports; not an official Government of India service.",
     }
 
 
@@ -118,5 +128,6 @@ app.include_router(prices.calc_router, prefix=settings.api_v1_prefix)
 app.include_router(farmer.router, prefix=settings.api_v1_prefix)
 app.include_router(analytics.router, prefix=settings.api_v1_prefix)
 app.include_router(admin.router, prefix=settings.api_v1_prefix)
+app.include_router(imports.router, prefix=settings.api_v1_prefix)
 app.include_router(reports.router, prefix=settings.api_v1_prefix)
 

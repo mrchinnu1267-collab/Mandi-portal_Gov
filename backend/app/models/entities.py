@@ -254,6 +254,10 @@ class MandiPrice(TimestampMixin, Base):
         ForeignKey("data_sources.id", ondelete="RESTRICT"), nullable=False
     )
     source_record_id: Mapped[str] = mapped_column(String(96), nullable=False, index=True)
+    import_batch_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("import_batches.id", ondelete="SET NULL"), index=True
+    )
+    validation_flags: Mapped[list | None] = mapped_column(JSON)
     record_type: Mapped[str] = mapped_column(String(50), nullable=False, default="daily_reported")
     is_original: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     review_status: Mapped[str] = mapped_column(String(40), default="unreviewed", nullable=False)
@@ -352,8 +356,11 @@ class PriceAlert(TimestampMixin, Base):
     state_id: Mapped[int | None] = mapped_column(ForeignKey("states.id", ondelete="SET NULL"))
     district_id: Mapped[int | None] = mapped_column(ForeignKey("districts.id", ondelete="SET NULL"))
     mandi_id: Mapped[int | None] = mapped_column(ForeignKey("mandis.id", ondelete="SET NULL"))
+    alert_type: Mapped[str] = mapped_column(String(24), nullable=False, default="target_price")
     condition: Mapped[str] = mapped_column(String(10), nullable=False, default="above")
     target_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    threshold_pct: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    reference_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -459,7 +466,6 @@ class AnomalyAlert(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-
 class Report(Base):
     __tablename__ = "reports"
 
@@ -513,6 +519,102 @@ class PriceCorrection(Base):
     )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     review_note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ImportBatch(Base):
+    __tablename__ = "import_batches"
+    __table_args__ = (Index("ix_import_batches_created", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("data_sources.id", ondelete="RESTRICT"), nullable=False
+    )
+    source_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    file_name: Mapped[str] = mapped_column(String(260), nullable=False)
+    file_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    column_mapping: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="processing")
+    total_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    valid_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    inserted_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    duplicate_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    rejected_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    flagged_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    summary: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RawImportRecord(Base):
+    __tablename__ = "raw_import_records"
+    __table_args__ = (
+        Index("ix_raw_import_batch_status", "batch_id", "validation_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("import_batches.id", ondelete="CASCADE"), nullable=False
+    )
+    row_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    raw_payload: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    validation_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    validation_errors: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    normalized_price_id: Mapped[int | None] = mapped_column(
+        ForeignKey("mandi_prices.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SavedComparison(Base):
+    __tablename__ = "saved_comparisons"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    commodity_id: Mapped[int] = mapped_column(
+        ForeignKey("commodities.id", ondelete="CASCADE"), nullable=False
+    )
+    mandi_ids: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    notes: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SellingEstimate(Base):
+    __tablename__ = "selling_estimates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    commodity_id: Mapped[int | None] = mapped_column(
+        ForeignKey("commodities.id", ondelete="SET NULL")
+    )
+    mandi_id: Mapped[int | None] = mapped_column(ForeignKey("mandis.id", ondelete="SET NULL"))
+    quantity_entered: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    unit_entered: Mapped[str] = mapped_column(String(20), nullable=False)
+    quantity_quintals: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    expected_price_per_quintal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    transport_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0"), nullable=False)
+    handling_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0"), nullable=False)
+    other_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0"), nullable=False)
+    gross_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    estimated_net_realization: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
