@@ -18,6 +18,7 @@ import {
   ErrorBanner,
   LoadingCard,
 } from "@/components/StatusStates";
+import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
 import { formatINR, formatNumber } from "@/i18n/translations";
 import {
   apiFetch,
@@ -86,6 +87,12 @@ export default function FarmerDashboardPage() {
   useEffect(() => {
     setRecentCommodities(getRecentCommodities());
     loadDashboard();
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        loadDashboard();
+      }
+    }, 60000);
+    return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.state_id]);
 
@@ -247,7 +254,7 @@ export default function FarmerDashboardPage() {
               href="/prices"
               className="text-sm text-[#168447] font-medium inline-flex items-center gap-1 hover:underline"
             >
-              <span>View all</span>
+              <span>{t("viewAll")}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -256,16 +263,19 @@ export default function FarmerDashboardPage() {
               <Link
                 key={c.id}
                 href={`/prices?commodity_id=${c.id}`}
-                className="bg-white border border-[#DCE5DC] hover:border-[#168447] rounded-xl p-4 transition-colors flex flex-col justify-between"
+                className="bg-white border border-[#DCE5DC] hover:border-[#168447] rounded-xl p-4 transition-colors flex flex-col justify-between gap-2"
               >
-                <div>
-                  <div className="font-semibold text-[#202820] text-sm truncate">{c.name}</div>
-                  <div className="text-xs text-[#5A665A] mt-0.5">
-                    {c.latest ? `${c.latest.mandis_latest} mandis` : "No latest report"}
+                <div className="flex items-center gap-2.5">
+                  <CommodityImage commodityName={c.name} />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#202820] text-sm truncate">{c.name}</div>
+                    <div className="text-xs text-[#5A665A] mt-0.5">
+                      {c.latest ? `${c.latest.mandis_latest} ${t("mandisLabel")}` : "—"}
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3 pt-2.5 border-t border-[#F0F4F0] flex items-baseline justify-between">
-                  <span className="text-xs text-[#5A665A]">Avg Modal</span>
+                <div className="pt-2 border-t border-[#F0F4F0] flex items-baseline justify-between">
+                  <span className="text-xs text-[#5A665A]">{t("avgModalShort")}</span>
                   <span className="text-sm font-bold text-[#105C35]">
                     {c.latest?.avg_modal_price ? formatINR(c.latest.avg_modal_price, language) : "—"}
                   </span>
@@ -299,15 +309,26 @@ export default function FarmerDashboardPage() {
                 className="bg-white border border-[#DCE5DC] rounded-xl p-4 flex flex-col justify-between"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-semibold text-[#202820]">{row.commodity_name}</div>
-                    <div className="text-xs text-[#5A665A]">
-                      {row.mandi_name} • {row.district_name}, {row.state_name}
+                  <div className="flex items-start gap-2.5">
+                    <CommodityImage commodityName={row.commodity_name} />
+                    <div>
+                      <div className="font-semibold text-[#202820]">{row.commodity_name}</div>
+                      <div className="text-xs text-[#5A665A]">
+                        {row.mandi_name} • {row.district_name}, {row.state_name}
+                      </div>
                     </div>
                   </div>
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#EAF6EE] text-[#105C35] font-medium shrink-0">
-                    {row.market_date}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <SpeakPriceButton
+                      commodityName={row.commodity_name}
+                      mandiName={row.mandi_name}
+                      modalPrice={row.modal_price}
+                      language={language}
+                    />
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#EAF6EE] text-[#105C35] font-medium">
+                      {row.market_date}
+                    </span>
+                  </div>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-[#F7F9F7] rounded-lg p-2.5">
                   <div>
@@ -357,12 +378,17 @@ export default function FarmerDashboardPage() {
                 {latestPrices.map((row) => (
                   <tr key={row.id} className="hover:bg-[#F7F9F7]">
                     <td className="px-4 py-3 font-medium text-[#202820]">
-                      {row.commodity_name}
-                      {row.variety ? (
-                        <span className="block text-xs text-[#5A665A] font-normal">
-                          {row.variety}
-                        </span>
-                      ) : null}
+                      <div className="flex items-center gap-2.5">
+                        <CommodityImage commodityName={row.commodity_name} />
+                        <div>
+                          {row.commodity_name}
+                          {row.variety ? (
+                            <span className="block text-xs text-[#5A665A] font-normal">
+                              {row.variety}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3">{row.mandi_name}</td>
                     <td className="px-4 py-3 text-[#5A665A]">

@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.security import hash_password
 from app.models import District, Mandi, Role, State, User, UserProfile
+from app.services.geocode_seed import geocode_missing_mandis
 from app.services.normalization import normalize_name
 from app.services.seed_service import ensure_rbac_and_sources, seed_reference_data
 
@@ -119,6 +120,8 @@ def main() -> None:
         ensure_rbac_and_sources(db)
         counts = seed_reference_data(db, payload)
         print("Seeded reference data:", counts)
+        geocoded = geocode_missing_mandis(db)
+        print("Geocoded mandis:", geocoded)
         if not args.skip_users:
             created = seed_demo_users(db)
             print("Created demo users:", created)

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Trash2, User } from "lucide-react";
 import { ErrorBanner, LoadingCard } from "@/components/StatusStates";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { LANGUAGES } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -175,63 +176,48 @@ export default function ProfilePage() {
                 <label className="block text-xs font-medium text-[#5A665A] mb-1">
                   {t("stateLabel")}
                 </label>
-                <select
+                <SearchableSelect
+                  options={states.map((s) => ({ value: String(s.id), label: s.name }))}
                   value={stateId}
-                  onChange={(e) => {
-                    setStateId(e.target.value);
+                  onChange={(val) => {
+                    setStateId(val);
                     setDistrictId("");
                     setMandiId("");
                   }}
-                  className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-                >
-                  <option value="">Select State</option>
-                  {states.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  allLabel={t("allStates")}
+                  searchPlaceholder={t("searchStatePlaceholder")}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-[#5A665A] mb-1">
                   {t("districtLabel")}
                 </label>
-                <select
+                <SearchableSelect
+                  options={districts.map((d) => ({ value: String(d.id), label: d.name }))}
                   value={districtId}
                   disabled={!stateId}
-                  onChange={(e) => {
-                    setDistrictId(e.target.value);
+                  onChange={(val) => {
+                    setDistrictId(val);
                     setMandiId("");
                   }}
-                  className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white disabled:bg-[#F7F9F7]"
-                >
-                  <option value="">Select District</option>
-                  {districts.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
+                  allLabel={t("allDistricts")}
+                  searchPlaceholder={t("searchDistrictPlaceholder")}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-[#5A665A] mb-1">
-                  Preferred Mandi
+                  {t("mandiLabel")}
                 </label>
-                <select
+                <SearchableSelect
+                  options={mandis.map((m) => ({ value: String(m.id), label: m.name }))}
                   value={mandiId}
                   disabled={!districtId}
-                  onChange={(e) => setMandiId(e.target.value)}
-                  className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white disabled:bg-[#F7F9F7]"
-                >
-                  <option value="">Select Mandi</option>
-                  {mandis.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setMandiId(val)}
+                  allLabel={t("allMandis")}
+                  searchPlaceholder={t("searchMandiPlaceholder")}
+                />
               </div>
 
               <div>

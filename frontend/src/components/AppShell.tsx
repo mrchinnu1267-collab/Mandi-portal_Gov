@@ -126,13 +126,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Language & Account Actions */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 border border-[#DCE5DC] rounded-lg px-2 py-1.5 bg-white">
-              <Globe className="w-4 h-4 text-[#168447] shrink-0" />
+            <div className="inline-flex items-center rounded-lg border border-[#DCE5DC] bg-[#F7F9F7] p-0.5">
+              <button
+                type="button"
+                onClick={() => setLanguage("en")}
+                className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  language === "en"
+                    ? "bg-[#168447] text-white"
+                    : "text-[#5A665A] hover:text-[#202820]"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage("te")}
+                className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  language === "te"
+                    ? "bg-[#168447] text-white"
+                    : "text-[#5A665A] hover:text-[#202820]"
+                }`}
+              >
+                తెలుగు
+              </button>
+            </div>
+            <div className="hidden sm:flex items-center gap-1 border border-[#DCE5DC] rounded-lg px-2 py-1.5 bg-white">
+              <Globe className="w-3.5 h-3.5 text-[#168447] shrink-0" />
               <select
                 aria-label="Select language"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                className="text-xs sm:text-sm bg-transparent text-[#202820] focus:outline-none cursor-pointer"
+                className="text-xs bg-transparent text-[#202820] focus:outline-none cursor-pointer"
               >
                 {LANGUAGES.map((lang) => (
                   <option key={lang.code} value={lang.code}>

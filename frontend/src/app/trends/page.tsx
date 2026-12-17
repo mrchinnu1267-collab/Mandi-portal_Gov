@@ -14,6 +14,8 @@ import {
 } from "recharts";
 import { BarChart3, Info } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
+import { CommodityImage } from "@/components/CommodityImage";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -100,34 +102,25 @@ function TrendsContent() {
             <label className="block text-xs font-medium text-[#5A665A] mb-1">
               {t("commodityLabel")}
             </label>
-            <select
+            <SearchableSelect
+              options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
               value={commodityId}
-              onChange={(e) => setCommodityId(e.target.value)}
-              className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-            >
-              {commodities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setCommodityId(val)}
+              allowAll={false}
+              searchPlaceholder={t("searchCommodityPlaceholder")}
+            />
           </div>
           <div>
             <label className="block text-xs font-medium text-[#5A665A] mb-1">
-              {t("stateLabel")} (Optional)
+              {t("stateLabel")}
             </label>
-            <select
+            <SearchableSelect
+              options={states.map((s) => ({ value: String(s.id), label: s.name }))}
               value={stateId}
-              onChange={(e) => setStateId(e.target.value)}
-              className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-            >
-              <option value="">All States</option>
-              {states.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setStateId(val)}
+              allLabel={t("allStates")}
+              searchPlaceholder={t("searchStatePlaceholder")}
+            />
           </div>
         </div>
 
@@ -195,11 +188,14 @@ function TrendsContent() {
           ) : (
             <div className="bg-white border border-[#DCE5DC] rounded-xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="font-bold text-[#202820]">
-                  {history.commodity_name}
-                  {history.mandi_name ? ` — ${history.mandi_name}` : ""}
-                </h2>
-                <span className="text-xs text-[#5A665A]">INR / quintal</span>
+                <div className="flex items-center gap-2.5">
+                  <CommodityImage commodityName={history.commodity_name} />
+                  <h2 className="font-bold text-[#202820]">
+                    {history.commodity_name}
+                    {history.mandi_name ? ` — ${history.mandi_name}` : ""}
+                  </h2>
+                </div>
+                <span className="text-xs text-[#5A665A]">{t("unitQuintal")}</span>
               </div>
               <div className="w-full h-[340px]">
                 <ResponsiveContainer width="100%" height="100%">

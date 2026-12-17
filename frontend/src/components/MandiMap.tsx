@@ -7,17 +7,33 @@ import type { MandiItem } from "@/types/api";
 
 interface MandiMapProps {
   center: [number, number];
-  mandis: MandiItem[];
+  mandis: (MandiItem & { mandi_type?: string })[];
+  zoom?: number;
 }
 
-export function MandiMap({ center, mandis }: MandiMapProps) {
+function markerColor(mandiType?: string): string {
+  switch (mandiType) {
+    case "Rythu Bazar":
+      return "#0284C7";
+    case "Uzhavar Sandhai":
+      return "#9333EA";
+    case "Krishi Upaj Mandi":
+      return "#D97706";
+    case "APMC":
+      return "#168447";
+    default:
+      return "#105C35";
+  }
+}
+
+export function MandiMap({ center, mandis, zoom = 7 }: MandiMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    const map = L.map(containerRef.current).setView(center, 9);
+    const map = L.map(containerRef.current).setView(center, zoom);
     const tileUrl =
       process.env.NEXT_PUBLIC_OSM_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     L.tileLayer(tileUrl, {
@@ -40,7 +56,7 @@ export function MandiMap({ center, mandis }: MandiMapProps) {
     const layer = layerRef.current;
     if (!map || !layer) return;
 
-    map.setView(center, 9);
+    map.setView(center, zoom);
     layer.clearLayers();
 
     // User reference marker
@@ -60,6 +76,7 @@ export function MandiMap({ center, mandis }: MandiMapProps) {
       const popupHtml = `
         <div style="min-width:180px">
           <strong>${m.name}</strong><br/>
+          ${m.mandi_type ? `<span style="color:#105C35;font-size:11px;font-weight:600">${m.mandi_type}</span><br/>` : ""}
           <span style="color:#5A665A;font-size:12px">${m.district_name || ""}, ${m.state_name || ""}</span><br/>
           ${m.distance_km !== undefined ? `<div style="margin-top:4px;font-size:12px"><b>Distance:</b> ${m.distance_km} km</div>` : ""}
           ${
@@ -76,15 +93,15 @@ export function MandiMap({ center, mandis }: MandiMapProps) {
       `;
       L.circleMarker([m.latitude, m.longitude], {
         radius: 7,
-        fillColor: "#168447",
-        color: "#105C35",
-        weight: 2,
-        fillOpacity: 0.85,
+        fillColor: markerColor(m.mandi_type),
+        color: "#202820",
+        weight: 1.5,
+        fillOpacity: 0.88,
       })
         .bindPopup(popupHtml)
         .addTo(layer);
     });
-  }, [center, mandis]);
+  }, [center, mandis, zoom]);
 
   return <div ref={containerRef} className="w-full h-[380px] rounded-xl border border-[#DCE5DC]" />;
 }

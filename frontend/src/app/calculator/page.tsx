@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Calculator, Info } from "lucide-react";
 import { ErrorBanner } from "@/components/StatusStates";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -109,43 +110,36 @@ export default function CalculatorPage() {
             <label className="block text-xs font-medium text-[#5A665A] mb-1">
               {t("commodityLabel")}
             </label>
-            <select
+            <SearchableSelect
+              options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
               value={commodityId}
-              onChange={(e) => {
-                const val = e.target.value;
+              onChange={(val) => {
                 setCommodityId(val);
                 const found = commodities.find((c) => String(c.id) === val);
                 if (found?.latest?.avg_modal_price) {
                   setExpectedPrice(String(Math.round(found.latest.avg_modal_price)));
                 }
               }}
-              className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-            >
-              <option value="">Select Commodity</option>
-              {commodities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              allLabel={t("allCommodities")}
+              searchPlaceholder={t("searchCommodityPlaceholder")}
+            />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[#5A665A] mb-1">
-              {t("mandiLabel")} (Optional)
+              {t("mandiLabel")}
             </label>
-            <select
+            <SearchableSelect
+              options={mandis.map((m) => ({
+                value: String(m.id),
+                label: m.name,
+                sublabel: m.district_name || undefined,
+              }))}
               value={mandiId}
-              onChange={(e) => setMandiId(e.target.value)}
-              className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-            >
-              <option value="">Any Mandi</option>
-              {mandis.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.district_name})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setMandiId(val)}
+              allLabel={t("allMandis")}
+              searchPlaceholder={t("searchMandiPlaceholder")}
+            />
           </div>
 
           <div>

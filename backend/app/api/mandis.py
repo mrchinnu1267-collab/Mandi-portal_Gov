@@ -126,12 +126,68 @@ def _latest_prices_for_mandis(
     return result
 
 
+def _infer_mandi_type(name: str) -> str:
+    low = name.lower()
+    if "rythu" in low or "raitha" in low:
+        return "Rythu Bazar"
+    if "uzhavar" in low or "sandhai" in low:
+        return "Uzhavar Sandhai"
+    if "krishi" in low or "upaj" in low or "krushi" in low:
+        return "Krishi Upaj Mandi"
+    if "apmc" in low:
+        return "APMC"
+    return "Wholesale / Local Market"
+
+
+@router.get("/map")
+def map_mandis(
+    state_id: int | None = Query(default=None, gt=0),
+    district_id: int | None = Query(default=None, gt=0),
+    commodity_id: int | None = Query(default=None, gt=0),
+    mandi_type: str | None = Query(default=None, max_length=60),
+    search: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=250, ge=1, le=500),
+    db: Session = Depends(get_db),
+):
+    filters = [Mandi.latitude.is_not(None), Mandi.longitude.is_not(None)]
+    if state_id:
+        filters.append(Mandi.state_id == state_id)
+    if district_id:
+        filters.append(Mandi.district_id == district_id)
+    if search and search.strip():
+        clean = search.strip().replace("%", "").replace("_", "")
+        filters.append(Mandi.name.ilike(f"%{clean}%"))
+    mandis = db.scalars(select(Mandi).where(*filters).order_by(Mandi.name).limit(limit * 2)).all()
+    if mandi_type and mandi_type.strip():
+        mandis = [m for m in mandis if _infer_mandi_type(m.name).lower() == mandi_type.strip().lower()]
+    mandis = mandis[:limit]
+    prices = _latest_prices_for_mandis(db, [m.id for m in mandis], commodity_id=commodity_id)
+    states = {s.id: s.name for s in db.scalars(select(State)).all()}
+    districts = {d.id: d.name for d in db.scalars(select(District)).all()}
+    items = [
+        {
+            "id": m.id,
+            "name": m.name,
+            "mandi_type": _infer_mandi_type(m.name),
+            "state_id": m.state_id,
+            "state_name": states.get(m.state_id),
+            "district_id": m.district_id,
+            "district_name": districts.get(m.district_id),
+            "latitude": num(m.latitude),
+            "longitude": num(m.longitude),
+            "latest_prices": prices.get(m.id, []),
+        }
+        for m in mandis
+    ]
+    return {"items": items, "total": len(items)}
+
+
 @router.get("/nearby")
 def nearby_mandis(
     latitude: float = Query(ge=-90, le=90),
     longitude: float = Query(ge=-180, le=180),
-    radius_km: float = Query(default=100, ge=1, le=500),
-    limit: int = Query(default=25, ge=1, le=100),
+    radius_km: float = Query(default=100, ge=1, le=1000),
+    limit: int = Query(default=50, ge=1, le=200),
     commodity_id: int | None = Query(default=None, gt=0),
     db: Session = Depends(get_db),
 ):
@@ -163,6 +219,7 @@ def nearby_mandis(
             {
                 "id": mandi.id,
                 "name": mandi.name,
+                "mandi_type": _infer_mandi_type(mandi.name),
                 "state_id": mandi.state_id,
                 "state_name": states.get(mandi.state_id),
                 "district_id": mandi.district_id,

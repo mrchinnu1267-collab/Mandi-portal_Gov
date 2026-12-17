@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Activity, ArrowDownRight, ArrowUpRight, Info, TrendingUp } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
+import { CommodityImage } from "@/components/CommodityImage";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -122,37 +124,27 @@ export default function MarketIntelligencePage() {
       <div className="bg-white border border-[#DCE5DC] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-medium text-[#5A665A] mb-1">
-            {t("stateLabel")} (Optional)
+            {t("stateLabel")}
           </label>
-          <select
+          <SearchableSelect
+            options={states.map((s) => ({ value: String(s.id), label: s.name }))}
             value={stateId}
-            onChange={(e) => setStateId(e.target.value)}
-            className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-          >
-            <option value="">All States</option>
-            {states.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setStateId(val)}
+            allLabel={t("allStates")}
+            searchPlaceholder={t("searchStatePlaceholder")}
+          />
         </div>
         <div>
           <label className="block text-xs font-medium text-[#5A665A] mb-1">
-            {t("commodityLabel")} (Optional)
+            {t("commodityLabel")}
           </label>
-          <select
+          <SearchableSelect
+            options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
             value={commodityId}
-            onChange={(e) => setCommodityId(e.target.value)}
-            className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-          >
-            <option value="">All Commodities</option>
-            {commodities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setCommodityId(val)}
+            allLabel={t("allCommodities")}
+            searchPlaceholder={t("searchCommodityPlaceholder")}
+          />
         </div>
       </div>
 
@@ -194,7 +186,12 @@ export default function MarketIntelligencePage() {
                             {m.district_name}, {m.state_name}
                           </div>
                         </td>
-                        <td className="px-4 py-3">{m.commodity_name}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <CommodityImage commodityName={m.commodity_name} />
+                            <span>{m.commodity_name}</span>
+                          </div>
+                        </td>
                         <td className="px-4 py-3 text-right">{formatINR(m.min_price, language)}</td>
                         <td className="px-4 py-3 text-right font-bold text-[#105C35]">
                           {formatINR(m.modal_price, language)}

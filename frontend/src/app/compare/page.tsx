@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ExternalLink, GitCompare, Navigation } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
-import { MandiContactLookup, MandiImage } from "@/components/MandiImage";
+import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -23,7 +24,7 @@ export default function ComparePage() {
 
   useEffect(() => {
     Promise.all([
-      apiFetch<{ items: CommodityItem[] }>("/api/v1/commodities?limit=200", { cacheable: true }),
+      apiFetch<{ items: CommodityItem[] }>("/api/v1/commodities?limit=300", { cacheable: true }),
       apiFetch<{ items: StateItem[] }>("/api/v1/locations/states", { cacheable: true }),
     ])
       .then(([cRes, sRes]) => {
@@ -69,7 +70,7 @@ export default function ComparePage() {
         setCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
         setSortBy("distance_asc");
       },
-      () => setError("Location permission denied. You can still compare prices by state.")
+      () => setError(t("errorGeneric"))
     );
   };
 
@@ -80,9 +81,7 @@ export default function ComparePage() {
           <GitCompare className="w-6 h-6 text-[#168447]" />
           <span>{t("navCompare")}</span>
         </h1>
-        <p className="text-sm text-[#5A665A]">
-          Compare reported modal prices, spread, data freshness, and distance across mandis for the same crop.
-        </p>
+        <p className="text-sm text-[#5A665A]">{t("welcomeSubtitle")}</p>
       </div>
 
       <div className="bg-white border border-[#DCE5DC] rounded-xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
@@ -90,39 +89,32 @@ export default function ComparePage() {
           <label className="block text-xs font-medium text-[#5A665A] mb-1">
             {t("commodityLabel")}
           </label>
-          <select
+          <SearchableSelect
+            options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
             value={commodityId}
-            onChange={(e) => setCommodityId(e.target.value)}
-            className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-          >
-            {commodities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setCommodityId(val)}
+            allowAll={false}
+            searchPlaceholder={t("searchCommodityPlaceholder")}
+          />
         </div>
 
         <div>
           <label className="block text-xs font-medium text-[#5A665A] mb-1">
-            {t("stateLabel")} (Optional)
+            {t("stateLabel")}
           </label>
-          <select
+          <SearchableSelect
+            options={states.map((s) => ({ value: String(s.id), label: s.name }))}
             value={stateId}
-            onChange={(e) => setStateId(e.target.value)}
-            className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
-          >
-            <option value="">All States</option>
-            {states.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setStateId(val)}
+            allLabel={t("allStates")}
+            searchPlaceholder={t("searchStatePlaceholder")}
+          />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#5A665A] mb-1">Sort By</label>
+          <label className="block text-xs font-medium text-[#5A665A] mb-1">
+            {t("sortByLabel")}
+          </label>
           <select
             value={sortBy}
             onChange={(e) =>
@@ -130,9 +122,9 @@ export default function ComparePage() {
             }
             className="w-full rounded-lg border border-[#DCE5DC] px-3 py-2 text-sm bg-white"
           >
-            <option value="modal_desc">Highest Modal Price</option>
-            <option value="modal_asc">Lowest Modal Price</option>
-            <option value="distance_asc">Nearest Distance</option>
+            <option value="modal_desc">{t("sortModalDesc")}</option>
+            <option value="modal_asc">{t("sortModalAsc")}</option>
+            <option value="distance_asc">{t("sortDistanceAsc")}</option>
           </select>
         </div>
 
@@ -142,7 +134,7 @@ export default function ComparePage() {
           className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#168447] text-[#168447] hover:bg-[#EAF6EE] text-sm font-medium"
         >
           <Navigation className="w-4 h-4" />
-          <span>{coords ? "Location Active" : "Use My Location"}</span>
+          <span>{coords ? t("locationActive") : t("useMyLocation")}</span>
         </button>
       </div>
 
@@ -151,22 +143,14 @@ export default function ComparePage() {
 
       {data && !loading && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-white border border-[#DCE5DC] rounded-xl p-4">
-              <div className="text-xs text-[#5A665A]">Best Modal Price</div>
-              <div className="text-xl font-bold text-[#105C35] mt-1">
-                {formatINR(data.best_modal_price, language)}
+          <div className="bg-white border border-[#DCE5DC] rounded-xl p-4 flex items-center gap-3">
+            <CommodityImage commodityName={data.commodity_name} size="md" />
+            <div>
+              <div className="text-lg font-bold text-[#202820]">{data.commodity_name}</div>
+              <div className="text-xs text-[#5A665A]">
+                {t("bestModalLabel")}: <strong className="text-[#105C35]">{formatINR(data.best_modal_price, language)}</strong> •{" "}
+                {t("avgModalLabel")}: <strong>{formatINR(data.average_modal_price, language)}</strong>
               </div>
-            </div>
-            <div className="bg-white border border-[#DCE5DC] rounded-xl p-4">
-              <div className="text-xs text-[#5A665A]">Average Modal Price</div>
-              <div className="text-xl font-bold text-[#202820] mt-1">
-                {formatINR(data.average_modal_price, language)}
-              </div>
-            </div>
-            <div className="bg-white border border-[#DCE5DC] rounded-xl p-4">
-              <div className="text-xs text-[#5A665A]">Mandis Compared</div>
-              <div className="text-xl font-bold text-[#202820] mt-1">{data.total}</div>
             </div>
           </div>
 
@@ -185,36 +169,17 @@ export default function ComparePage() {
                       <th className="px-4 py-3 text-right">{t("maxPrice")}</th>
                       <th className="px-4 py-3 text-right">{t("priceDiffLabel")}</th>
                       <th className="px-4 py-3">{t("freshnessLabel")}</th>
-                      <th className="px-4 py-3 text-right">Map</th>
+                      <th className="px-4 py-3 text-right">{t("actionsLabel")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0F4F0]">
                     {data.items.map((row) => (
                       <tr key={`${row.mandi_id}-${row.variety}`} className="hover:bg-[#F7F9F7]">
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <MandiImage
-                              mandiName={row.mandi_name}
-                              districtName={row.district_name}
-                              stateName={row.state_name}
-                              latitude={row.latitude}
-                              longitude={row.longitude}
-                              compact
-                            />
-                            <div>
-                              <div className="font-medium text-[#202820]">{row.mandi_name}</div>
-                              <div className="text-xs text-[#5A665A]">
-                                {row.district_name}, {row.state_name}
-                                {row.variety ? ` • ${row.variety}` : ""}
-                              </div>
-                              <div className="mt-0.5">
-                                <MandiContactLookup
-                                  mandiName={row.mandi_name}
-                                  districtName={row.district_name}
-                                  stateName={row.state_name}
-                                />
-                              </div>
-                            </div>
+                          <div className="font-medium text-[#202820]">{row.mandi_name}</div>
+                          <div className="text-xs text-[#5A665A]">
+                            {row.district_name}, {row.state_name}
+                            {row.variety ? ` • ${row.variety}` : ""}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-xs text-[#5A665A]">
@@ -243,19 +208,25 @@ export default function ComparePage() {
                           <div className="text-[11px] text-[#5A665A] mt-0.5">{row.market_date}</div>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          {row.external_directions_url ? (
-                            <a
-                              href={row.external_directions_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-[#168447] hover:underline"
-                            >
-                              <span>Directions</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          ) : (
-                            "—"
-                          )}
+                          <div className="inline-flex items-center gap-1.5">
+                            <SpeakPriceButton
+                              commodityName={data.commodity_name}
+                              mandiName={row.mandi_name}
+                              modalPrice={row.modal_price}
+                              language={language}
+                            />
+                            {row.external_directions_url ? (
+                              <a
+                                href={row.external_directions_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-xs text-[#168447] hover:underline"
+                              >
+                                <span>{t("directionsLabel")}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     ))}
