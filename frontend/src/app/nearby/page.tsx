@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { ExternalLink, MapPin, Navigation } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
+import { MandiImage } from "@/components/MandiImage";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -188,6 +189,13 @@ export default function NearbyMandisPage() {
               key={m.id}
               className="bg-white border border-[#DCE5DC] rounded-xl p-4 flex flex-col justify-between gap-3"
             >
+              <MandiImage
+                mandiName={m.name}
+                districtName={m.district_name}
+                stateName={m.state_name}
+                latitude={m.latitude}
+                longitude={m.longitude}
+              />
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="font-semibold text-[#202820]">{m.name}</div>

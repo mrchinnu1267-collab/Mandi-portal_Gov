@@ -10,6 +10,7 @@ import {
   ErrorBanner,
   LoadingCard,
 } from "@/components/StatusStates";
+import { MandiImage } from "@/components/MandiImage";
 import { formatINR } from "@/i18n/translations";
 import {
   apiFetch,
@@ -414,7 +415,17 @@ function PricesSearchContent() {
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3">{row.mandi_name}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <MandiImage
+                            mandiName={row.mandi_name}
+                            districtName={row.district_name}
+                            stateName={row.state_name}
+                            compact
+                          />
+                          <span>{row.mandi_name}</span>
+                        </div>
+                      </td>
                       <td className="px-4 py-3 text-[#5A665A]">
                         {row.district_name}, {row.state_name}
                       </td>
@@ -461,13 +472,21 @@ function PricesSearchContent() {
                 className="bg-white border border-[#DCE5DC] rounded-xl p-4 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-semibold text-[#202820]">
-                      {row.commodity_name}
-                      {row.variety ? ` (${row.variety})` : ""}
-                    </div>
-                    <div className="text-xs text-[#5A665A]">
-                      {row.mandi_name} • {row.district_name}, {row.state_name}
+                  <div className="flex items-start gap-2.5">
+                    <MandiImage
+                      mandiName={row.mandi_name}
+                      districtName={row.district_name}
+                      stateName={row.state_name}
+                      compact
+                    />
+                    <div>
+                      <div className="font-semibold text-[#202820]">
+                        {row.commodity_name}
+                        {row.variety ? ` (${row.variety})` : ""}
+                      </div>
+                      <div className="text-xs text-[#5A665A]">
+                        {row.mandi_name} • {row.district_name}, {row.state_name}
+                      </div>
                     </div>
                   </div>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-[#EAF6EE] text-[#105C35] font-medium">

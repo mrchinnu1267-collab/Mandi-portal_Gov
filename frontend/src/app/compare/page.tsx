@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ExternalLink, GitCompare, Navigation } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
+import { MandiImage } from "@/components/MandiImage";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -191,10 +192,22 @@ export default function ComparePage() {
                     {data.items.map((row) => (
                       <tr key={`${row.mandi_id}-${row.variety}`} className="hover:bg-[#F7F9F7]">
                         <td className="px-4 py-3">
-                          <div className="font-medium text-[#202820]">{row.mandi_name}</div>
-                          <div className="text-xs text-[#5A665A]">
-                            {row.district_name}, {row.state_name}
-                            {row.variety ? ` • ${row.variety}` : ""}
+                          <div className="flex items-center gap-2.5">
+                            <MandiImage
+                              mandiName={row.mandi_name}
+                              districtName={row.district_name}
+                              stateName={row.state_name}
+                              latitude={row.latitude}
+                              longitude={row.longitude}
+                              compact
+                            />
+                            <div>
+                              <div className="font-medium text-[#202820]">{row.mandi_name}</div>
+                              <div className="text-xs text-[#5A665A]">
+                                {row.district_name}, {row.state_name}
+                                {row.variety ? ` • ${row.variety}` : ""}
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td className="px-4 py-3 text-xs text-[#5A665A]">
