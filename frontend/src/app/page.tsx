@@ -19,7 +19,7 @@ import {
   LoadingCard,
 } from "@/components/StatusStates";
 import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
-import { getStateSearchAlias } from "@/i18n/localNames";
+import { getStateSearchAlias, translateCommodityName } from "@/i18n/localNames";
 import { formatINR, formatNumber } from "@/i18n/translations";
 import {
   apiFetch,
@@ -269,7 +269,9 @@ export default function FarmerDashboardPage() {
                 <div className="flex items-center gap-2.5">
                   <CommodityImage commodityName={c.name} />
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#202820] text-sm truncate">{c.name}</div>
+                    <div className="font-semibold text-[#202820] text-sm truncate">
+                      {translateCommodityName(c.name, language)}
+                    </div>
                     <div className="text-xs text-[#5A665A] mt-0.5">
                       {c.latest ? `${c.latest.mandis_latest} ${t("mandisLabel")}` : "—"}
                     </div>
@@ -313,7 +315,9 @@ export default function FarmerDashboardPage() {
                   <div className="flex items-start gap-2.5">
                     <CommodityImage commodityName={row.commodity_name} />
                     <div>
-                      <div className="font-semibold text-[#202820]">{row.commodity_name}</div>
+                      <div className="font-semibold text-[#202820]">
+                        {translateCommodityName(row.commodity_name, language)}
+                      </div>
                       <div className="text-xs text-[#5A665A]">
                         {row.mandi_name} • {row.district_name}, {row.state_name}
                       </div>
@@ -321,7 +325,7 @@ export default function FarmerDashboardPage() {
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <SpeakPriceButton
-                      commodityName={row.commodity_name}
+                      commodityName={translateCommodityName(row.commodity_name, language)}
                       mandiName={row.mandi_name}
                       modalPrice={row.modal_price}
                       language={language}
@@ -382,7 +386,7 @@ export default function FarmerDashboardPage() {
                       <div className="flex items-center gap-2.5">
                         <CommodityImage commodityName={row.commodity_name} />
                         <div>
-                          {row.commodity_name}
+                          {translateCommodityName(row.commodity_name, language)}
                           {row.variety ? (
                             <span className="block text-xs text-[#5A665A] font-normal">
                               {row.variety}

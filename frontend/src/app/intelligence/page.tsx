@@ -5,6 +5,7 @@ import { Activity, ArrowDownRight, ArrowUpRight, Info, TrendingUp } from "lucide
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
 import { CommodityImage } from "@/components/CommodityImage";
 import { SearchableSelect } from "@/components/SearchableSelect";
+import { getCommoditySearchAlias, translateCommodityName } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -139,7 +140,11 @@ export default function MarketIntelligencePage() {
             {t("commodityLabel")}
           </label>
           <SearchableSelect
-            options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
+            options={commodities.map((c) => ({
+              value: String(c.id),
+              label: translateCommodityName(c.name, language),
+              sublabel: getCommoditySearchAlias(c.name),
+            }))}
             value={commodityId}
             onChange={(val) => setCommodityId(val)}
             allLabel={t("allCommodities")}
@@ -189,7 +194,7 @@ export default function MarketIntelligencePage() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <CommodityImage commodityName={m.commodity_name} />
-                            <span>{m.commodity_name}</span>
+                            <span>{translateCommodityName(m.commodity_name, language)}</span>
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right">{formatINR(m.min_price, language)}</td>
@@ -227,7 +232,9 @@ export default function MarketIntelligencePage() {
                       className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-[#EAF6EE]"
                     >
                       <div>
-                        <div className="font-semibold text-[#202820]">{g.commodity_name}</div>
+                        <div className="font-semibold text-[#202820]">
+                          {translateCommodityName(g.commodity_name, language)}
+                        </div>
                         <div className="text-[#5A665A]">
                           {g.mandi_name}, {g.state_name}
                         </div>
@@ -261,7 +268,9 @@ export default function MarketIntelligencePage() {
                       className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-amber-50 border border-amber-200"
                     >
                       <div>
-                        <div className="font-semibold text-[#202820]">{l.commodity_name}</div>
+                        <div className="font-semibold text-[#202820]">
+                          {translateCommodityName(l.commodity_name, language)}
+                        </div>
                         <div className="text-[#5A665A]">
                           {l.mandi_name}, {l.state_name}
                         </div>
@@ -301,7 +310,9 @@ export default function MarketIntelligencePage() {
                   <tbody className="divide-y divide-[#F0F4F0]">
                     {data.historical_volatility.map((v) => (
                       <tr key={v.commodity_id}>
-                        <td className="px-4 py-3 font-medium">{v.commodity_name}</td>
+                        <td className="px-4 py-3 font-medium">
+                          {translateCommodityName(v.commodity_name, language)}
+                        </td>
                         <td className="px-4 py-3 text-right">{v.observations}</td>
                         <td className="px-4 py-3 text-right">
                           {formatINR(v.min_modal_price, language)}

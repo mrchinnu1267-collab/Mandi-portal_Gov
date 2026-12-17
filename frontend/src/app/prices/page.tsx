@@ -12,7 +12,7 @@ import {
 } from "@/components/StatusStates";
 import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { getCommoditySearchAlias, getStateSearchAlias } from "@/i18n/localNames";
+import { getCommoditySearchAlias, getStateSearchAlias, translateCommodityName } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import {
   apiFetch,
@@ -277,7 +277,7 @@ function PricesSearchContent() {
             <SearchableSelect
               options={commodities.map((c) => ({
                 value: String(c.id),
-                label: c.name,
+                label: translateCommodityName(c.name, language),
                 sublabel: getCommoditySearchAlias(c.name),
               }))}
               value={commodityId}
@@ -432,7 +432,7 @@ function PricesSearchContent() {
                         <div className="flex items-center gap-2.5">
                           <CommodityImage commodityName={row.commodity_name} />
                           <div>
-                            <div>{row.commodity_name}</div>
+                            <div>{translateCommodityName(row.commodity_name, language)}</div>
                             {row.variety ? (
                               <span className="block text-xs text-[#5A665A] font-normal">
                                 {row.variety}
@@ -457,7 +457,7 @@ function PricesSearchContent() {
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           <SpeakPriceButton
-                            commodityName={row.commodity_name}
+                            commodityName={translateCommodityName(row.commodity_name, language)}
                             mandiName={row.mandi_name}
                             modalPrice={row.modal_price}
                             language={language}
@@ -498,7 +498,7 @@ function PricesSearchContent() {
                     <CommodityImage commodityName={row.commodity_name} size="md" />
                     <div>
                       <div className="font-bold text-base text-[#202820]">
-                        {row.commodity_name}
+                        {translateCommodityName(row.commodity_name, language)}
                         {row.variety ? ` (${row.variety})` : ""}
                       </div>
                       <div className="text-xs text-[#5A665A]">
@@ -507,7 +507,7 @@ function PricesSearchContent() {
                     </div>
                   </div>
                   <SpeakPriceButton
-                    commodityName={row.commodity_name}
+                    commodityName={translateCommodityName(row.commodity_name, language)}
                     mandiName={row.mandi_name}
                     modalPrice={row.modal_price}
                     language={language}

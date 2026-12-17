@@ -8,7 +8,7 @@ import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates"
 import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import type { MapMandiItem } from "@/components/MandiMap";
-import { getCommoditySearchAlias, getStateSearchAlias } from "@/i18n/localNames";
+import { getCommoditySearchAlias, getStateSearchAlias, translateCommodityName } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -264,7 +264,7 @@ export default function NearbyMandisPage() {
           <SearchableSelect
             options={commodities.map((c) => ({
               value: String(c.id),
-              label: c.name,
+              label: translateCommodityName(c.name, language),
               sublabel: getCommoditySearchAlias(c.name),
             }))}
             value={commodityId}
@@ -325,7 +325,9 @@ export default function NearbyMandisPage() {
                   <div className="flex items-center gap-2 min-w-0">
                     <CommodityImage commodityName={p.commodity_name} />
                     <div className="min-w-0">
-                      <div className="font-semibold truncate">{p.commodity_name}</div>
+                      <div className="font-semibold truncate">
+                        {translateCommodityName(p.commodity_name, language)}
+                      </div>
                       <div className="text-[11px] text-[#5A665A]">{p.market_date}</div>
                     </div>
                   </div>
@@ -390,7 +392,7 @@ export default function NearbyMandisPage() {
                       <div className="flex items-center gap-2 min-w-0">
                         <CommodityImage commodityName={p.commodity_name} />
                         <span className="font-medium text-[#202820] truncate">
-                          {p.commodity_name}
+                          {translateCommodityName(p.commodity_name, language)}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -398,7 +400,7 @@ export default function NearbyMandisPage() {
                           {formatINR(p.modal_price, language)} / qtl
                         </span>
                         <SpeakPriceButton
-                          commodityName={p.commodity_name}
+                          commodityName={translateCommodityName(p.commodity_name, language)}
                           mandiName={m.name}
                           modalPrice={p.modal_price}
                           language={language}

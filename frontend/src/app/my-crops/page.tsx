@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Calculator, GitCompare, Heart, Trash2, User, Wheat } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
+import { translateCommodityName } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -161,7 +162,7 @@ export default function MyCropsPage() {
                       href={`/prices?commodity_id=${fav.entity_id}`}
                       className="text-sm font-medium text-[#105C35] hover:underline"
                     >
-                      {fav.name || `Commodity #${fav.entity_id}`}
+                      {fav.name ? translateCommodityName(fav.name, language) : `Commodity #${fav.entity_id}`}
                     </Link>
                     <button
                       type="button"
@@ -238,7 +239,8 @@ export default function MyCropsPage() {
                     <div>
                       <div className="text-sm font-semibold">{c.title}</div>
                       <div className="text-xs text-[#5A665A]">
-                        {c.commodity_name} • {c.mandi_names.join(", ") || `${c.mandi_ids.length} mandis`}
+                        {c.commodity_name ? translateCommodityName(c.commodity_name, language) : ""} •{" "}
+                        {c.mandi_names.join(", ") || `${c.mandi_ids.length} mandis`}
                       </div>
                     </div>
                     <button
@@ -276,7 +278,8 @@ export default function MyCropsPage() {
                   >
                     <div>
                       <div className="font-semibold text-[#202820]">
-                        {e.commodity_name || "Crop"} ({e.quantity_entered} {e.unit_entered})
+                        {e.commodity_name ? translateCommodityName(e.commodity_name, language) : "Crop"} (
+                        {e.quantity_entered} {e.unit_entered})
                       </div>
                       <div className="text-[#5A665A]">
                         {e.mandi_name || "General"} • Gross: {formatINR(e.gross_value, language)}

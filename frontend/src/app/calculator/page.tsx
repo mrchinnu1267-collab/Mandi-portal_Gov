@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Calculator, Info } from "lucide-react";
 import { ErrorBanner } from "@/components/StatusStates";
 import { SearchableSelect } from "@/components/SearchableSelect";
+import { getCommoditySearchAlias, translateCommodityName } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -111,7 +112,11 @@ export default function CalculatorPage() {
               {t("commodityLabel")}
             </label>
             <SearchableSelect
-              options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
+              options={commodities.map((c) => ({
+                value: String(c.id),
+                label: translateCommodityName(c.name, language),
+                sublabel: getCommoditySearchAlias(c.name),
+              }))}
               value={commodityId}
               onChange={(val) => {
                 setCommodityId(val);

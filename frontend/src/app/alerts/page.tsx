@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, CheckCheck, Plus, Power, Trash2 } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
 import { SearchableSelect } from "@/components/SearchableSelect";
+import { getCommoditySearchAlias, translateCommodityName } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -176,7 +177,11 @@ export default function AlertsPage() {
             {t("commodityLabel")}
           </label>
           <SearchableSelect
-            options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
+            options={commodities.map((c) => ({
+              value: String(c.id),
+              label: translateCommodityName(c.name, language),
+              sublabel: getCommoditySearchAlias(c.name),
+            }))}
             value={commodityId}
             onChange={(val) => setCommodityId(val)}
             allowAll={false}
@@ -294,7 +299,9 @@ export default function AlertsPage() {
                   >
                     <div>
                       <div className="font-semibold text-[#202820]">
-                        {a.commodity_name || `Commodity #${a.commodity_id}`}
+                        {a.commodity_name
+                          ? translateCommodityName(a.commodity_name, language)
+                          : `Commodity #${a.commodity_id}`}
                       </div>
                       <div className="text-xs text-[#5A665A]">
                         {a.alert_type === "pct_increase"

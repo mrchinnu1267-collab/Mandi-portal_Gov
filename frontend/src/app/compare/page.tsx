@@ -5,7 +5,7 @@ import { ExternalLink, GitCompare, Navigation } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
 import { CommodityImage, SpeakPriceButton } from "@/components/CommodityImage";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { getCommoditySearchAlias, getStateSearchAlias } from "@/i18n/localNames";
+import { getCommoditySearchAlias, getStateSearchAlias, translateCommodityName } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -93,7 +93,7 @@ export default function ComparePage() {
           <SearchableSelect
             options={commodities.map((c) => ({
               value: String(c.id),
-              label: c.name,
+              label: translateCommodityName(c.name, language),
               sublabel: getCommoditySearchAlias(c.name),
             }))}
             value={commodityId}
@@ -155,7 +155,9 @@ export default function ComparePage() {
           <div className="bg-white border border-[#DCE5DC] rounded-xl p-4 flex items-center gap-3">
             <CommodityImage commodityName={data.commodity_name} size="md" />
             <div>
-              <div className="text-lg font-bold text-[#202820]">{data.commodity_name}</div>
+              <div className="text-lg font-bold text-[#202820]">
+                {translateCommodityName(data.commodity_name, language)}
+              </div>
               <div className="text-xs text-[#5A665A]">
                 {t("bestModalLabel")}: <strong className="text-[#105C35]">{formatINR(data.best_modal_price, language)}</strong> •{" "}
                 {t("avgModalLabel")}: <strong>{formatINR(data.average_modal_price, language)}</strong>
@@ -219,7 +221,7 @@ export default function ComparePage() {
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             <SpeakPriceButton
-                              commodityName={data.commodity_name}
+                              commodityName={translateCommodityName(data.commodity_name, language)}
                               mandiName={row.mandi_name}
                               modalPrice={row.modal_price}
                               language={language}

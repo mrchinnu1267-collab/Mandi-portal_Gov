@@ -16,6 +16,7 @@ import { BarChart3, Info } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingCard } from "@/components/StatusStates";
 import { CommodityImage } from "@/components/CommodityImage";
 import { SearchableSelect } from "@/components/SearchableSelect";
+import { getCommoditySearchAlias, translateCommodityName } from "@/i18n/localNames";
 import { formatINR } from "@/i18n/translations";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -102,7 +103,11 @@ function TrendsContent() {
               {t("commodityLabel")}
             </label>
             <SearchableSelect
-              options={commodities.map((c) => ({ value: String(c.id), label: c.name }))}
+              options={commodities.map((c) => ({
+                value: String(c.id),
+                label: translateCommodityName(c.name, language),
+                sublabel: getCommoditySearchAlias(c.name),
+              }))}
               value={commodityId}
               onChange={(val) => setCommodityId(val)}
               allowAll={false}
@@ -190,7 +195,7 @@ function TrendsContent() {
                 <div className="flex items-center gap-2.5">
                   <CommodityImage commodityName={history.commodity_name} />
                   <h2 className="font-bold text-[#202820]">
-                    {history.commodity_name}
+                    {translateCommodityName(history.commodity_name, language)}
                     {history.mandi_name ? ` — ${history.mandi_name}` : ""}
                   </h2>
                 </div>
