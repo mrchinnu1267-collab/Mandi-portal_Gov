@@ -143,7 +143,7 @@ export default function AdminPortalPage() {
     setError(null);
     try {
       const res = await apiFetch<{ status: string; inserted: number; records_fetched: number }>(
-        "/api/v1/admin/sync/ogd",
+        "/api/v1/admin/sync",
         { method: "POST" }
       );
       setActionMsg(
